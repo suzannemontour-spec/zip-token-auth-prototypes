@@ -5,366 +5,357 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Prototype 1: Post-Purchase Email → App Download (Token Auth)</title>
 <style>
+  :root {
+    --confidence: #1A0826;
+    --grey900: #35293D;
+    --grey800: #544A5A;
+    --grey700: #786E7A;
+    --grey600: #8C858E;
+    --grey500: #C6C3C5;
+    --grey400: #E2E1DF;
+    --grey300: #ECEBE9;
+    --grey200: #F4F4F4;
+    --white: #FFFFFF;
+    --fearlessness-dark: #472E85;
+    --fearlessness-medium: #6542BE;
+    --fearlessness: #AA8FFF;
+    --fearlessness-light: #C9B3FF;
+    --fearlessness-lighter: #DBCCFF;
+    --fearlessness-lightest: #EDE6FF;
+    --success: #1F7A39;
+    --success-bg: #CFF4DB;
+    --error: #B00020;
+  }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f0f0; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding: 20px; }
-
-  .prototype-wrapper { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
-
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #e8e8e8; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding: 20px;
+  }
   .phone-frame {
-    width: 375px; min-height: 700px; background: #fff; border-radius: 40px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.15); overflow: hidden; position: relative;
-    border: 8px solid #1a1a1a;
+    width: 390px; min-height: 720px; background: var(--white); border-radius: 44px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.18); overflow: hidden; position: relative; border: 8px solid #1a1a1a;
   }
-  .phone-frame .notch {
-    width: 150px; height: 28px; background: #1a1a1a; border-radius: 0 0 18px 18px;
-    margin: 0 auto; position: relative; z-index: 10;
-  }
-
-  .screen { padding: 0; position: relative; min-height: 660px; }
-
-  /* Step indicator */
-  .step-label {
-    background: #7B61FF; color: #fff; text-align: center; padding: 8px;
-    font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;
-  }
-
-  /* Email screen */
-  .email-screen { background: #fff; }
-  .email-header {
-    background: #f8f8f8; padding: 16px 20px; border-bottom: 1px solid #e5e5e5;
-  }
-  .email-header .from { font-size: 12px; color: #888; }
-  .email-header .from strong { color: #333; }
-  .email-header .subject { font-size: 16px; font-weight: 600; color: #1a1a1a; margin-top: 4px; }
-
-  .email-body { padding: 24px 20px; }
-  .email-body .zip-logo-email {
-    width: 80px; margin-bottom: 20px;
-  }
-  .email-body h2 { font-size: 22px; color: #1a1a1a; margin-bottom: 8px; }
-  .email-body .order-summary {
-    background: #f8f6ff; border-radius: 12px; padding: 16px; margin: 16px 0;
-    border: 1px solid #e8e0ff;
-  }
-  .email-body .order-summary .label { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; }
-  .email-body .order-summary .value { font-size: 18px; font-weight: 700; color: #1a1a1a; }
-  .email-body .order-summary .merchant { font-size: 14px; color: #555; margin-top: 4px; }
-
-  .email-body .app-promo {
-    background: linear-gradient(135deg, #7B61FF 0%, #5B3FD9 100%);
-    border-radius: 16px; padding: 24px; margin-top: 20px; color: #fff; text-align: center;
-  }
-  .email-body .app-promo h3 { font-size: 18px; margin-bottom: 8px; }
-  .email-body .app-promo p { font-size: 13px; opacity: 0.9; margin-bottom: 16px; line-height: 1.4; }
-  .email-body .app-promo .token-badge {
-    background: rgba(255,255,255,0.2); border-radius: 20px; padding: 6px 14px;
-    font-size: 11px; display: inline-block; margin-bottom: 16px;
-    border: 1px solid rgba(255,255,255,0.3);
-  }
-
-  .store-buttons { display: flex; gap: 10px; justify-content: center; }
-  .store-btn {
-    background: #000; color: #fff; border: none; border-radius: 8px;
-    padding: 10px 16px; font-size: 12px; cursor: pointer; display: flex;
-    align-items: center; gap: 8px; transition: transform 0.15s, opacity 0.15s;
-  }
-  .store-btn:hover { transform: scale(1.03); opacity: 0.9; }
-  .store-btn:active { transform: scale(0.97); }
-  .store-btn .icon { font-size: 20px; }
-  .store-btn .text { text-align: left; line-height: 1.2; }
-  .store-btn .text small { font-size: 9px; display: block; opacity: 0.7; }
-  .store-btn .text span { font-size: 13px; font-weight: 600; }
-
-  /* App install screen */
-  .install-screen { background: #fff; text-align: center; padding: 40px 24px; }
-  .install-screen .app-icon {
-    width: 80px; height: 80px; background: linear-gradient(135deg, #7B61FF, #5B3FD9);
-    border-radius: 20px; margin: 0 auto 16px; display: flex; align-items: center;
-    justify-content: center; font-size: 36px; color: #fff; font-weight: 700;
-    box-shadow: 0 8px 24px rgba(123,97,255,0.3);
-  }
-  .install-screen h3 { font-size: 20px; color: #1a1a1a; margin-bottom: 6px; }
-  .install-screen .dev { font-size: 13px; color: #7B61FF; margin-bottom: 20px; }
-  .install-screen .progress-bar {
-    width: 100%; height: 6px; background: #eee; border-radius: 3px; overflow: hidden; margin-bottom: 10px;
-  }
-  .install-screen .progress-bar .fill {
-    height: 100%; background: linear-gradient(90deg, #7B61FF, #5B3FD9);
-    border-radius: 3px; transition: width 2s ease;
-  }
-  .install-screen .status { font-size: 13px; color: #888; margin-bottom: 24px; }
-  .install-screen .open-btn {
-    background: linear-gradient(135deg, #7B61FF, #5B3FD9); color: #fff;
-    border: none; border-radius: 12px; padding: 14px 40px; font-size: 16px;
-    font-weight: 600; cursor: pointer; display: none; transition: transform 0.15s;
-  }
-  .install-screen .open-btn:hover { transform: scale(1.03); }
-
-  /* App onboarding / token auth screen */
-  .token-auth-screen { background: #fff; text-align: center; }
-  .token-auth-screen .top-bar {
-    padding: 12px 20px; display: flex; justify-content: space-between; align-items: center;
-  }
-  .token-auth-screen .zip-wordmark { font-size: 22px; font-weight: 800; color: #7B61FF; }
-
-  .token-auth-screen .auth-flow { padding: 30px 24px; }
-  .token-auth-screen .auth-flow .spinner {
-    width: 48px; height: 48px; border: 4px solid #eee; border-top-color: #7B61FF;
-    border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 20px;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  .token-auth-screen .auth-flow h3 { font-size: 18px; color: #1a1a1a; margin-bottom: 8px; }
-  .token-auth-screen .auth-flow p { font-size: 14px; color: #888; line-height: 1.5; }
-
-  .token-auth-screen .auth-flow .success-state { display: none; }
-  .token-auth-screen .auth-flow .success-state .checkmark {
-    width: 64px; height: 64px; background: #00C48C; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    margin: 0 auto 16px; font-size: 32px; color: #fff;
-    animation: popIn 0.3s ease-out;
-  }
-  @keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
-
-  .token-auth-screen .auth-flow .success-state h3 { color: #00C48C; }
-
-  /* App home screen */
-  .app-home-screen { background: #f8f6ff; }
-  .app-home-screen .home-header {
-    background: linear-gradient(135deg, #7B61FF 0%, #5B3FD9 100%);
-    padding: 20px 20px 30px; color: #fff;
-  }
-  .app-home-screen .home-header .greeting { font-size: 14px; opacity: 0.8; }
-  .app-home-screen .home-header h2 { font-size: 24px; font-weight: 700; margin-top: 4px; }
-  .app-home-screen .home-header .balance-card {
-    background: rgba(255,255,255,0.15); border-radius: 16px; padding: 16px;
-    margin-top: 16px; backdrop-filter: blur(10px);
-    border: 1px solid rgba(255,255,255,0.2);
-  }
-  .app-home-screen .home-header .balance-card .label { font-size: 12px; opacity: 0.8; }
-  .app-home-screen .home-header .balance-card .amount { font-size: 32px; font-weight: 700; margin-top: 4px; }
-
-  .app-home-screen .recent-order {
-    background: #fff; margin: -12px 16px 16px; border-radius: 16px; padding: 16px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
-  }
-  .app-home-screen .recent-order .tag {
-    background: #E8F5E9; color: #2E7D32; font-size: 11px; font-weight: 600;
-    padding: 4px 10px; border-radius: 12px; display: inline-block; margin-bottom: 8px;
-  }
-  .app-home-screen .recent-order h4 { font-size: 15px; color: #1a1a1a; }
-  .app-home-screen .recent-order .detail { font-size: 13px; color: #888; margin-top: 4px; }
-
-  .app-home-screen .quick-actions {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 16px;
-  }
-  .app-home-screen .quick-actions .action {
-    background: #fff; border-radius: 14px; padding: 16px; text-align: center;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-  }
-  .app-home-screen .quick-actions .action .icon { font-size: 28px; margin-bottom: 6px; }
-  .app-home-screen .quick-actions .action .label { font-size: 13px; color: #555; font-weight: 500; }
-
-  .app-home-screen .nav-bar {
-    display: flex; justify-content: space-around; padding: 12px 0 8px;
-    background: #fff; border-top: 1px solid #eee; position: absolute;
-    bottom: 0; left: 0; right: 0;
-  }
-  .app-home-screen .nav-bar .nav-item { text-align: center; font-size: 10px; color: #999; }
-  .app-home-screen .nav-bar .nav-item.active { color: #7B61FF; }
-  .app-home-screen .nav-bar .nav-item .nav-icon { font-size: 22px; display: block; margin-bottom: 2px; }
-
-  /* Flow arrow */
-  .flow-arrow {
-    display: flex; align-items: center; justify-content: center;
-    font-size: 32px; color: #7B61FF; font-weight: 700; align-self: center;
-    min-width: 40px;
-  }
-
-  /* Hidden */
+  .phone-frame .notch { width: 126px; height: 34px; background: #1a1a1a; border-radius: 0 0 20px 20px; margin: 0 auto; position: relative; z-index: 10; }
+  .screen { min-height: 680px; position: relative; }
   .hidden { display: none !important; }
 
+  /* Toggle */
+  .compare-toggle { display: flex; background: var(--grey200); border-radius: 10px; padding: 3px; margin-bottom: 16px; }
+  .compare-toggle button {
+    flex: 1; padding: 10px; border: none; border-radius: 8px; font-size: 13px;
+    font-weight: 600; cursor: pointer; transition: all 0.2s; background: transparent; color: var(--grey600);
+  }
+  .compare-toggle button.active { background: var(--white); color: var(--confidence); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .compare-toggle button.active.is-current { background: #EF5350; color: var(--white); }
+  .compare-toggle button.active.is-proposed { background: var(--success); color: var(--white); }
+
+  /* Step labels */
+  .step-label { text-align: center; padding: 6px; font-size: 10px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--white); }
+  .step-label.current-label { background: #EF5350; }
+  .step-label.proposed-label { background: var(--success); }
+
+  /* Email screen */
+  .email-header { background: var(--grey200); padding: 14px 18px; border-bottom: 1px solid var(--grey400); }
+  .email-header .from { font-size: 12px; color: var(--grey600); }
+  .email-header .from strong { color: var(--confidence); }
+  .email-header .subject { font-size: 15px; font-weight: 600; color: var(--confidence); margin-top: 4px; }
+  .email-body { padding: 20px 18px; }
+  .email-body .zip-logo { font-size: 24px; font-weight: 800; color: var(--fearlessness); margin-bottom: 16px; }
+  .email-body h2 { font-size: 20px; color: var(--confidence); margin-bottom: 6px; }
+  .email-body .order-summary {
+    background: var(--fearlessness-lightest); border-radius: 8px; padding: 14px; margin: 14px 0;
+    border: 1px solid var(--fearlessness-lighter);
+  }
+  .email-body .order-summary .os-label { font-size: 11px; color: var(--grey600); text-transform: uppercase; letter-spacing: 0.5px; }
+  .email-body .order-summary .os-value { font-size: 18px; font-weight: 700; color: var(--confidence); }
+  .email-body .order-summary .os-merchant { font-size: 13px; color: var(--grey700); margin-top: 4px; }
+
+  /* Current: generic app promo */
+  .generic-promo {
+    background: var(--grey200); border-radius: 8px; padding: 20px; margin-top: 16px; text-align: center;
+  }
+  .generic-promo h3 { font-size: 16px; color: var(--confidence); margin-bottom: 6px; }
+  .generic-promo p { font-size: 13px; color: var(--grey700); margin-bottom: 14px; line-height: 1.4; }
+
+  /* Proposed: token-enabled promo */
+  .token-promo {
+    background: var(--confidence); border-radius: 8px; padding: 20px; margin-top: 16px; color: var(--white); text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .token-promo::before { content: ''; position: absolute; top: -30px; right: -30px; width: 100px; height: 100px; background: var(--fearlessness-dark); border-radius: 50%; opacity: 0.4; }
+  .token-promo h3 { font-size: 16px; margin-bottom: 6px; position: relative; z-index: 1; }
+  .token-promo p { font-size: 13px; color: var(--fearlessness-lighter); margin-bottom: 10px; line-height: 1.4; position: relative; z-index: 1; }
+  .token-promo .token-badge {
+    background: var(--fearlessness-dark); border-radius: 6px; padding: 6px 10px; font-size: 11px;
+    color: var(--fearlessness-light); display: inline-flex; align-items: center; gap: 5px; margin-bottom: 14px;
+    position: relative; z-index: 1;
+  }
+
+  /* Store buttons */
+  .store-buttons { display: flex; gap: 8px; justify-content: center; position: relative; z-index: 1; }
+  .store-btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    border: none; border-radius: 6px; padding: 9px 14px; cursor: pointer;
+    transition: transform 0.15s; font-size: 12px;
+  }
+  .store-btn:hover { transform: scale(1.03); }
+  .store-btn:active { transform: scale(0.97); }
+  .store-btn.dark { background: #000; color: var(--white); }
+  .store-btn.light { background: var(--white); color: var(--confidence); }
+  .store-btn .st { text-align: left; line-height: 1.15; }
+  .store-btn .st small { font-size: 8px; display: block; opacity: 0.7; }
+  .store-btn .st span { font-size: 12px; font-weight: 600; }
+
+  /* Login screen (current: manual sign-in) */
+  .login-screen { background: var(--white); text-align: center; }
+  .login-screen .lh { padding: 28px 24px 16px; }
+  .login-screen .lh .zip-wm { font-size: 24px; font-weight: 800; color: var(--fearlessness); margin-bottom: 6px; }
+  .login-screen .lh p { font-size: 14px; color: var(--grey700); }
+  .login-screen .form { padding: 0 24px; }
+  .login-screen .form .input-group { margin-bottom: 14px; }
+  .login-screen .form .input-group label { font-size: 11px; color: var(--grey600); display: block; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .login-screen .form .input-group input {
+    width: 100%; padding: 12px 14px; border: 2px solid var(--grey400); border-radius: 8px;
+    font-size: 14px; outline: none; font-family: inherit;
+  }
+  .login-screen .form .submit-btn {
+    width: 100%; padding: 13px; background: var(--confidence); color: var(--white);
+    border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 6px;
+  }
+
+  /* Friction callout */
+  .friction-callout {
+    background: #FFEBEE; border: 2px solid #EF5350; border-radius: 8px;
+    padding: 12px; margin: 16px 20px; text-align: center;
+  }
+  .friction-callout .fc-title { font-size: 13px; font-weight: 700; color: #C62828; margin-bottom: 3px; }
+  .friction-callout .fc-desc { font-size: 12px; color: #B71C1C; line-height: 1.4; }
+
+  /* Token auth screen (proposed: auto sign-in) */
+  .token-auth-screen { background: var(--white); text-align: center; }
+  .token-auth-screen .ta-header { padding: 16px 20px; display: flex; justify-content: center; }
+  .token-auth-screen .zip-wm { font-size: 24px; font-weight: 800; color: var(--fearlessness); }
+  .token-auth-flow { padding: 28px 24px; }
+  .token-auth-flow .spinner { width: 44px; height: 44px; border: 3px solid var(--grey300); border-top-color: var(--fearlessness); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 18px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .token-auth-flow h3 { font-size: 18px; font-weight: 600; color: var(--confidence); margin-bottom: 6px; }
+  .token-auth-flow p { font-size: 14px; color: var(--grey700); line-height: 1.5; }
+  .token-auth-flow .steps-list { text-align: left; margin-top: 20px; background: var(--grey200); border-radius: 8px; padding: 14px; }
+  .token-auth-flow .steps-list .si { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; color: var(--grey800); }
+  .token-auth-flow .steps-list .si:last-child { margin-bottom: 0; }
+  .token-auth-flow .steps-list .si .chk { color: var(--success); font-weight: 700; }
+  .token-auth-flow .steps-list .si .pnd { width: 14px; height: 14px; border: 2px solid var(--fearlessness); border-top-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite; flex-shrink: 0; }
+
+  .auth-success { display: none; }
+  .auth-success .check-big { width: 64px; height: 64px; background: var(--success); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; color: var(--white); margin: 0 auto 14px; animation: popIn 0.3s ease-out; }
+  @keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+  .auth-success h3 { font-size: 20px; font-weight: 600; color: var(--confidence); margin-bottom: 6px; }
+  .auth-success p { font-size: 14px; color: var(--grey700); margin-bottom: 20px; }
+  .auth-success .cta-btn { background: var(--confidence); color: var(--white); border: none; border-radius: 8px; padding: 13px 36px; font-size: 15px; font-weight: 600; cursor: pointer; }
+
+  /* App home */
+  .app-home { background: var(--grey200); }
+  .app-home .home-header { background: var(--confidence); padding: 18px 18px 26px; color: var(--white); }
+  .app-home .home-header .greeting { font-size: 13px; color: var(--fearlessness-light); }
+  .app-home .home-header h2 { font-size: 22px; font-weight: 600; margin-top: 3px; color: var(--white); }
+  .app-home .home-header .balance { background: rgba(170,143,255,0.12); border-radius: 10px; padding: 12px; margin-top: 12px; border: 1px solid rgba(170,143,255,0.2); }
+  .app-home .home-header .balance .lbl { font-size: 11px; color: var(--fearlessness-light); }
+  .app-home .home-header .balance .amt { font-size: 26px; font-weight: 600; margin-top: 3px; }
+  .app-home .order-card { background: var(--white); margin: -10px 14px 12px; border-radius: 8px; padding: 12px; box-shadow: 0px 8px 16px -8px rgba(0,0,0,0.08); }
+  .app-home .order-card .badge { background: var(--success-bg); color: var(--success); font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 4px; display: inline-block; margin-bottom: 5px; }
+  .app-home .order-card h4 { font-size: 14px; color: var(--confidence); font-weight: 500; }
+  .app-home .order-card .det { font-size: 12px; color: var(--grey700); margin-top: 2px; }
+  .app-home .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 14px 14px; }
+  .app-home .quick-actions .qa { background: var(--white); border-radius: 8px; padding: 14px; text-align: center; box-shadow: 0px 4px 8px -4px rgba(0,0,0,0.05); }
+  .app-home .quick-actions .qa .qi { font-size: 22px; margin-bottom: 4px; }
+  .app-home .quick-actions .qa .ql { font-size: 12px; color: var(--grey800); font-weight: 500; }
+  .app-home .nav-bar { display: flex; justify-content: space-around; padding: 10px 0 6px; background: var(--white); border-top: 1px solid var(--grey300); position: absolute; bottom: 0; left: 0; right: 0; }
+  .app-home .nav-bar .ni { text-align: center; font-size: 10px; color: var(--grey600); }
+  .app-home .nav-bar .ni.active { color: var(--fearlessness-medium); }
+
+  /* Success callout */
+  .success-callout { background: var(--success-bg); border: 2px solid var(--success); border-radius: 8px; padding: 12px; margin: 16px 20px; text-align: center; }
+  .success-callout .sc-title { font-size: 13px; font-weight: 700; color: var(--success); margin-bottom: 3px; }
+  .success-callout .sc-desc { font-size: 12px; color: #2E7D32; line-height: 1.4; }
+
   /* Annotations */
-  .annotation {
-    background: #FFF9C4; border: 1px solid #F9A825; border-radius: 8px;
-    padding: 10px 14px; font-size: 12px; color: #5D4037; margin: 10px 20px;
-    line-height: 1.5;
-  }
-  .annotation strong { color: #E65100; }
+  .annotation { background: var(--fearlessness-lightest); border: 1px solid var(--fearlessness-lighter); border-radius: 8px; padding: 10px 14px; font-size: 11px; color: var(--grey900); margin: 10px 18px; line-height: 1.5; }
+  .annotation strong { color: var(--fearlessness-dark); }
 
-  /* Title bar */
-  .proto-title {
-    text-align: center; margin-bottom: 30px; width: 100%;
-  }
-  .proto-title h1 { font-size: 24px; color: #1a1a1a; }
-  .proto-title p { font-size: 14px; color: #888; margin-top: 6px; }
-
-  .step-nav {
-    display: flex; gap: 8px; justify-content: center; margin-top: 16px;
-  }
-  .step-nav button {
-    padding: 8px 20px; border-radius: 8px; border: 2px solid #7B61FF;
-    background: #fff; color: #7B61FF; font-weight: 600; cursor: pointer;
-    font-size: 13px; transition: all 0.2s;
-  }
-  .step-nav button:hover { background: #7B61FF; color: #fff; }
-  .step-nav button:disabled { opacity: 0.4; cursor: not-allowed; }
-  .step-nav button.primary { background: #7B61FF; color: #fff; }
-
-  .step-dots {
-    display: flex; gap: 6px; justify-content: center; margin-top: 12px;
-  }
-  .step-dots .dot {
-    width: 8px; height: 8px; border-radius: 50%; background: #ddd; transition: all 0.3s;
-  }
-  .step-dots .dot.active { background: #7B61FF; width: 24px; border-radius: 4px; }
+  /* Prototype chrome */
+  .proto-title { text-align: center; margin-bottom: 20px; }
+  .proto-title h1 { font-size: 22px; color: var(--confidence); font-weight: 600; }
+  .proto-title p { font-size: 13px; color: var(--grey700); margin-top: 6px; }
+  .step-dots { display: flex; gap: 6px; justify-content: center; margin-top: 10px; }
+  .step-nav { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+  .step-nav button { padding: 8px 20px; border-radius: 8px; border: 2px solid var(--fearlessness); background: var(--white); color: var(--fearlessness-medium); font-weight: 600; cursor: pointer; font-size: 13px; transition: all 0.2s; }
+  .step-nav button:hover { background: var(--fearlessness); color: var(--white); }
+  .step-nav button:disabled { opacity: 0.3; cursor: not-allowed; }
+  .step-nav button.primary { background: var(--fearlessness-medium); color: var(--white); border-color: var(--fearlessness-medium); }
 </style>
 </head>
 <body>
-
 <div style="max-width: 500px; margin: 0 auto;">
   <div class="proto-title">
     <h1>Post-Purchase Email → App</h1>
-    <p>Single-use token authentication flow</p>
-    <div class="step-dots">
-      <div class="dot active" data-step="0"></div>
-      <div class="dot" data-step="1"></div>
-      <div class="dot" data-step="2"></div>
-      <div class="dot" data-step="3"></div>
+    <p>Comparing current generic email flow vs. proposed single-use token handoff</p>
+    <div class="compare-toggle" id="modeToggle">
+      <button class="active is-current" onclick="setMode('current')">Current (Friction)</button>
+      <button onclick="setMode('proposed')">Proposed (Seamless)</button>
     </div>
+    <div class="step-dots" id="stepDots"></div>
   </div>
 
   <div class="phone-frame">
     <div class="notch"></div>
 
-    <!-- Step 1: Email -->
-    <div class="screen email-screen" id="step-0">
-      <div class="step-label">Step 1 · Post-Purchase Email</div>
+    <!-- ==================== CURRENT FLOW ==================== -->
+
+    <!-- Current Step 0: Email (generic, no token) -->
+    <div class="screen current-screen" id="current-0">
+      <div class="step-label current-label">Current · Step 1 · Post-Purchase Email</div>
       <div class="email-header">
         <div class="from">From: <strong>Zip</strong> &lt;noreply@zip.co&gt;</div>
-        <div class="subject">Your order is confirmed! 🎉</div>
+        <div class="subject">Your order is confirmed!</div>
       </div>
       <div class="email-body">
-        <div style="font-size: 28px; font-weight: 800; color: #7B61FF; margin-bottom: 20px;">zip</div>
+        <div class="zip-logo">zip</div>
         <h2>Thanks for your purchase!</h2>
         <div class="order-summary">
-          <div class="label">Order Total</div>
-          <div class="value">$249.99</div>
-          <div class="merchant">Nike.com · 4 interest-free payments of $62.50</div>
+          <div class="os-label">Order Total</div>
+          <div class="os-value">$249.99</div>
+          <div class="os-merchant">Nike.com · 4 interest-free payments of $62.50</div>
         </div>
-        <div class="app-promo">
+        <div class="generic-promo">
+          <h3>Get the Zip app</h3>
+          <p>Download the app to manage your payments.</p>
+          <div class="store-buttons">
+            <button class="store-btn dark" onclick="nextStep()"><span class="st"><small>Download on the</small><span>App Store</span></span></button>
+            <button class="store-btn dark" onclick="nextStep()"><span class="st"><small>Get it on</small><span>Google Play</span></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="annotation">
+        <strong>Current state:</strong> Generic "Get the Zip app" CTA. No token. User will need to sign in manually after downloading.
+      </div>
+    </div>
+
+    <!-- Current Step 1: App opens → Login required -->
+    <div class="screen login-screen current-screen hidden" id="current-1">
+      <div class="step-label current-label">Current · Step 2 · App Opens → Login Required</div>
+      <div class="lh">
+        <div class="zip-wm">zip</div>
+        <p>Sign in to your account</p>
+      </div>
+      <div class="form">
+        <div class="input-group">
+          <label>Email</label>
+          <input type="email" value="sarah@example.com" readonly>
+        </div>
+        <div class="input-group">
+          <label>Password</label>
+          <input type="password" placeholder="Enter your password">
+        </div>
+        <button class="submit-btn">Sign In</button>
+      </div>
+      <div class="friction-callout">
+        <div class="fc-title">Friction Point</div>
+        <div class="fc-desc">User just created an account during checkout. Now they have to remember and re-enter their password. Many users drop off here or tap "Forgot password."</div>
+      </div>
+      <div class="annotation">
+        <strong>Problem:</strong> The email link goes to a standard app store listing. After install, the app has no idea who the user is — they must sign in from scratch.
+      </div>
+    </div>
+
+    <!-- ==================== PROPOSED FLOW ==================== -->
+
+    <!-- Proposed Step 0: Email (with token-enabled CTA) -->
+    <div class="screen proposed-screen hidden" id="proposed-0">
+      <div class="step-label proposed-label">Proposed · Step 1 · Post-Purchase Email (with Token Link)</div>
+      <div class="email-header">
+        <div class="from">From: <strong>Zip</strong> &lt;noreply@zip.co&gt;</div>
+        <div class="subject">Your order is confirmed!</div>
+      </div>
+      <div class="email-body">
+        <div class="zip-logo">zip</div>
+        <h2>Thanks for your purchase!</h2>
+        <div class="order-summary">
+          <div class="os-label">Order Total</div>
+          <div class="os-value">$249.99</div>
+          <div class="os-merchant">Nike.com · 4 interest-free payments of $62.50</div>
+        </div>
+        <div class="token-promo">
           <h3>Track & manage in the Zip app</h3>
           <p>View payment schedules, get reminders, and manage everything in one place.</p>
-          <div class="token-badge">🔐 Auto sign-in enabled — no password needed</div>
+          <div class="token-badge">
+            <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M7 1C4.24 1 2 3.24 2 6V8C1.45 8 1 8.45 1 9V12C1 12.55 1.45 13 2 13H12C12.55 13 13 12.55 13 12V9C13 8.45 12.55 8 12 8V6C12 3.24 9.76 1 7 1ZM10 8H4V6C4 4.34 5.34 3 7 3C8.66 3 10 4.34 10 6V8Z" fill="#C9B3FF"/></svg>
+            Auto sign-in enabled — no password needed
+          </div>
           <div class="store-buttons">
-            <button class="store-btn" onclick="goToStep(1)">
-              <span class="icon">🍎</span>
-              <span class="text"><small>Download on the</small><span>App Store</span></span>
-            </button>
-            <button class="store-btn" onclick="goToStep(1)">
-              <span class="icon">▶️</span>
-              <span class="text"><small>Get it on</small><span>Google Play</span></span>
-            </button>
+            <button class="store-btn light" onclick="nextStep()"><span class="st"><small>Download on the</small><span>App Store</span></span></button>
+            <button class="store-btn light" onclick="nextStep()"><span class="st"><small>Get it on</small><span>Google Play</span></span></button>
           </div>
         </div>
       </div>
       <div class="annotation">
-        <strong>💡 Key:</strong> The email deep-link URL contains an encrypted single-use token tied to the user's account. No password entry needed on app open.
+        <strong>Key change:</strong> The deep-link URL includes an encrypted single-use token tied to the user's account. When the app opens from this link, it auto-authenticates — no password needed.
       </div>
     </div>
 
-    <!-- Step 2: App Store / Install -->
-    <div class="screen install-screen hidden" id="step-1">
-      <div class="step-label">Step 2 · App Store Install</div>
-      <div style="padding-top: 40px;">
-        <div class="app-icon">Z</div>
-        <h3>Zip - Buy Now, Pay Later</h3>
-        <div class="dev">Zip Co Limited</div>
-        <div style="display: flex; justify-content: center; gap: 4px; margin-bottom: 16px;">
-          <span style="color: #F9A825;">★★★★</span><span style="color: #ddd;">★</span>
-          <span style="font-size: 13px; color: #888;">4.7 (42K)</span>
+    <!-- Proposed Step 1: Token auto sign-in -->
+    <div class="screen token-auth-screen proposed-screen hidden" id="proposed-1">
+      <div class="step-label proposed-label">Proposed · Step 2 · Auto Sign-In via Token</div>
+      <div class="ta-header"><div class="zip-wm">zip</div></div>
+      <div class="token-auth-flow" id="authLoading">
+        <div class="spinner"></div>
+        <h3>Signing you in automatically...</h3>
+        <p>Verifying your secure token from the email link.</p>
+        <div class="steps-list">
+          <div class="si"><span class="chk">✓</span> Token received from email deep-link</div>
+          <div class="si"><span class="chk">✓</span> Token validated (single-use, 120s TTL)</div>
+          <div class="si" id="authStep3"><span class="pnd"></span> Establishing secure session...</div>
         </div>
-        <div style="padding: 0 30px;">
-          <div class="progress-bar"><div class="fill" id="installProgress" style="width: 0%"></div></div>
-          <div class="status" id="installStatus">Installing...</div>
-        </div>
-        <button class="open-btn" id="openAppBtn" onclick="goToStep(2)">OPEN</button>
       </div>
-      <div class="annotation" style="margin-top: 30px;">
-        <strong>💡 Key:</strong> The deep-link carries a single-use token. When the app opens, it reads this token from the link and starts auto-authentication.
-      </div>
-    </div>
-
-    <!-- Step 3: Token Auth in App -->
-    <div class="screen token-auth-screen hidden" id="step-2">
-      <div class="step-label">Step 3 · Auto Sign-In via Token</div>
-      <div class="top-bar">
-        <div class="zip-wordmark">zip</div>
-        <div style="font-size: 13px; color: #888;">Signing in...</div>
-      </div>
-      <div class="auth-flow">
-        <div class="loading-state" id="authLoading">
-          <div class="spinner"></div>
-          <h3>Signing you in automatically...</h3>
-          <p>We're verifying your secure token from the email link. No password needed.</p>
-          <div style="margin-top: 24px; background: #f8f6ff; border-radius: 12px; padding: 16px; text-align: left;">
-            <div style="font-size: 12px; color: #888; margin-bottom: 8px;">WHAT'S HAPPENING</div>
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
-              <span style="color: #00C48C;">✓</span>
-              <span style="font-size: 13px; color: #555;">Token received from email link</span>
-            </div>
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
-              <span style="color: #00C48C;">✓</span>
-              <span style="font-size: 13px; color: #555;">Token validated (single-use, 120s TTL)</span>
-            </div>
-            <div style="display: flex; align-items: center; gap: 10px;" id="sessionStep">
-              <div style="width: 16px; height: 16px; border: 2px solid #7B61FF; border-top-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite;"></div>
-              <span style="font-size: 13px; color: #555;">Establishing secure session...</span>
-            </div>
-          </div>
-        </div>
-        <div class="success-state" id="authSuccess">
-          <div class="checkmark">✓</div>
-          <h3>Welcome back, Sarah!</h3>
-          <p>You're all set. Your account is ready to go.</p>
-          <button style="margin-top: 24px; background: linear-gradient(135deg, #7B61FF, #5B3FD9); color: #fff; border: none; border-radius: 12px; padding: 14px 40px; font-size: 16px; font-weight: 600; cursor: pointer;" onclick="goToStep(3)">
-            Go to Dashboard
-          </button>
-        </div>
+      <div class="auth-success" id="authSuccess">
+        <div class="check-big">✓</div>
+        <h3>Welcome, Sarah!</h3>
+        <p>You're signed in. Your Nike order is already synced.</p>
+        <button class="cta-btn" onclick="nextStep()">Go to Dashboard</button>
       </div>
       <div class="annotation">
-        <strong>💡 Key:</strong> The token is validated server-side: single-use, short TTL (60–120s), bound to user + device. No credentials entered. On failure → falls back to normal sign-in.
+        <strong>Token handoff:</strong> Single-use, 60–120s TTL, bound to user + device. Exchanged server-side. On failure → graceful fallback to normal sign-in.
       </div>
     </div>
 
-    <!-- Step 4: App Home -->
-    <div class="screen app-home-screen hidden" id="step-3" style="min-height: 660px;">
-      <div class="step-label">Step 4 · App Home (Authenticated)</div>
+    <!-- Proposed Step 2: App Home (authenticated) -->
+    <div class="screen app-home proposed-screen hidden" id="proposed-2" style="min-height: 680px;">
+      <div class="step-label proposed-label">Proposed · Step 3 · App Home (Authenticated)</div>
       <div class="home-header">
         <div class="greeting">Good evening,</div>
-        <h2>Sarah 👋</h2>
-        <div class="balance-card">
-          <div class="label">Available to spend</div>
-          <div class="amount">$1,500.00</div>
-        </div>
+        <h2>Sarah</h2>
+        <div class="balance"><div class="lbl">Available to spend</div><div class="amt">$1,500.00</div></div>
       </div>
-      <div class="recent-order">
-        <div class="tag">✓ New Order</div>
+      <div class="order-card">
+        <div class="badge">New Order</div>
         <h4>Nike.com</h4>
-        <div class="detail">$249.99 · 4 payments of $62.50</div>
-        <div class="detail">Next payment: Apr 3, 2026</div>
+        <div class="det">$249.99 · 4 payments of $62.50</div>
+        <div class="det">Next payment: Apr 3, 2026</div>
       </div>
       <div class="quick-actions">
-        <div class="action"><div class="icon">📅</div><div class="label">Payments</div></div>
-        <div class="action"><div class="icon">🛍️</div><div class="label">Shop</div></div>
-        <div class="action"><div class="icon">💳</div><div class="label">Card</div></div>
-        <div class="action"><div class="icon">⚙️</div><div class="label">Settings</div></div>
+        <div class="qa"><div class="qi"><svg width="24" height="24" viewBox="0 0 20 20" fill="none"><rect x="2" y="3" width="16" height="14" rx="2" stroke="#544A5A" stroke-width="1.5" fill="none"/><path d="M2 7H18" stroke="#544A5A" stroke-width="1.5"/></svg></div><div class="ql">Payments</div></div>
+        <div class="qa"><div class="qi"><svg width="24" height="24" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="#544A5A" stroke-width="1.5" fill="none"/><path d="M7 10H13M10 7V13" stroke="#544A5A" stroke-width="1.5" stroke-linecap="round"/></svg></div><div class="ql">Shop</div></div>
+        <div class="qa"><div class="qi"><svg width="24" height="24" viewBox="0 0 20 20" fill="none"><rect x="2" y="4" width="16" height="12" rx="2" stroke="#544A5A" stroke-width="1.5" fill="none"/><path d="M2 8H18" stroke="#544A5A" stroke-width="1.5"/></svg></div><div class="ql">Card</div></div>
+        <div class="qa"><div class="qi"><svg width="24" height="24" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="8" r="3" stroke="#544A5A" stroke-width="1.5" fill="none"/><path d="M4 17C4 14 6.69 11 10 11C13.31 11 16 14 16 17" stroke="#544A5A" stroke-width="1.5" fill="none"/></svg></div><div class="ql">Settings</div></div>
+      </div>
+      <div class="success-callout">
+        <div class="sc-title">Zero friction onboarding</div>
+        <div class="sc-desc">User went from email → app → authenticated dashboard without entering a single credential.</div>
       </div>
       <div class="nav-bar">
-        <div class="nav-item active"><span class="nav-icon">🏠</span>Home</div>
-        <div class="nav-item"><span class="nav-icon">🛍️</span>Shop</div>
-        <div class="nav-item"><span class="nav-icon">💳</span>Card</div>
-        <div class="nav-item"><span class="nav-icon">👤</span>Profile</div>
+        <div class="ni active">Home</div>
+        <div class="ni">Shop</div>
+        <div class="ni">Card</div>
+        <div class="ni">Profile</div>
       </div>
     </div>
   </div>
@@ -376,65 +367,58 @@
 </div>
 
 <script>
+let mode = 'current';
 let currentStep = 0;
-const totalSteps = 4;
+const stepCounts = { current: 2, proposed: 3 };
 
-function goToStep(step) {
-  document.getElementById(`step-${currentStep}`).classList.add('hidden');
-  currentStep = step;
-  document.getElementById(`step-${currentStep}`).classList.remove('hidden');
-  updateDots();
-  updateNav();
-
-  if (step === 1) simulateInstall();
-  if (step === 2) simulateAuth();
+function setMode(m) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.querySelectorAll('.compare-toggle button').forEach(b => b.classList.remove('active', 'is-current', 'is-proposed'));
+  const btns = document.querySelectorAll('.compare-toggle button');
+  if (m === 'current') btns[0].classList.add('active', 'is-current');
+  else btns[1].classList.add('active', 'is-proposed');
+  mode = m; currentStep = 0;
+  showStep(); updateDots(); updateNav();
 }
 
-function nextStep() { if (currentStep < totalSteps - 1) goToStep(currentStep + 1); }
-function prevStep() { if (currentStep > 0) goToStep(currentStep - 1); }
+function showStep() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  const el = document.getElementById(`${mode}-${currentStep}`);
+  if (el) el.classList.remove('hidden');
+  if (mode === 'proposed' && currentStep === 1) simulateAuth();
+}
+
+function nextStep() { if (currentStep < stepCounts[mode] - 1) { currentStep++; showStep(); updateDots(); updateNav(); } }
+function prevStep() { if (currentStep > 0) { currentStep--; showStep(); updateDots(); updateNav(); } }
 
 function updateDots() {
-  document.querySelectorAll('.step-dots .dot').forEach((d, i) => {
-    d.classList.toggle('active', i === currentStep);
-  });
+  const c = document.getElementById('stepDots');
+  c.innerHTML = '';
+  for (let i = 0; i < stepCounts[mode]; i++) {
+    const d = document.createElement('div');
+    const active = i === currentStep;
+    const color = active ? (mode === 'current' ? '#EF5350' : '#1F7A39') : '#E2E1DF';
+    d.style.cssText = `width:${active?'24px':'8px'};height:8px;border-radius:${active?'4px':'50%'};background:${color};transition:all .3s;display:inline-block;`;
+    c.appendChild(d);
+  }
 }
 
 function updateNav() {
   document.getElementById('prevBtn').disabled = currentStep === 0;
-  document.getElementById('nextBtn').disabled = currentStep === totalSteps - 1;
-}
-
-function simulateInstall() {
-  const bar = document.getElementById('installProgress');
-  const status = document.getElementById('installStatus');
-  const btn = document.getElementById('openAppBtn');
-  bar.style.width = '0%';
-  btn.style.display = 'none';
-  status.textContent = 'Installing...';
-
-  setTimeout(() => { bar.style.width = '100%'; }, 100);
-  setTimeout(() => {
-    status.textContent = 'Installed';
-    btn.style.display = 'inline-block';
-  }, 2200);
+  document.getElementById('nextBtn').disabled = currentStep === stepCounts[mode] - 1;
 }
 
 function simulateAuth() {
   const loading = document.getElementById('authLoading');
   const success = document.getElementById('authSuccess');
-  const sessionStep = document.getElementById('sessionStep');
-  loading.style.display = 'block';
-  success.style.display = 'none';
-
-  setTimeout(() => {
-    sessionStep.innerHTML = '<span style="color: #00C48C;">✓</span><span style="font-size: 13px; color: #555;">Session established</span>';
-  }, 1500);
-
-  setTimeout(() => {
-    loading.style.display = 'none';
-    success.style.display = 'block';
-  }, 2500);
+  const step3 = document.getElementById('authStep3');
+  loading.style.display = 'block'; success.style.display = 'none';
+  step3.innerHTML = '<span class="pnd"></span> Establishing secure session...';
+  setTimeout(() => { step3.innerHTML = '<span class="chk">✓</span> Session established'; }, 1500);
+  setTimeout(() => { loading.style.display = 'none'; success.style.display = 'block'; }, 2500);
 }
+
+updateDots();
 </script>
 </body>
 </html>
