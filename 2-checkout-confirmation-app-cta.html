@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototype 2: Checkout Confirmation → App Download CTA</title>
+<style>
+  /* === Zip Design System Tokens === */
+  :root {
+    --confidence: #1A0826;
+    --grey900: #35293D;
+    --grey800: #544A5A;
+    --grey700: #786E7A;
+    --grey600: #8C858E;
+    --grey500: #C6C3C5;
+    --grey400: #E2E1DF;
+    --grey300: #ECEBE9;
+    --grey200: #F4F4F4;
+    --white: #FFFFFF;
+    --fearlessness-dark: #472E85;
+    --fearlessness-medium: #6542BE;
+    --fearlessness: #AA8FFF;
+    --fearlessness-light: #C9B3FF;
+    --fearlessness-lighter: #DBCCFF;
+    --fearlessness-lightest: #EDE6FF;
+    --success: #1F7A39;
+    --success-bg: #CFF4DB;
+    --error: #B00020;
+    --tan: #F3F3E0;
+    --peach: #FAE2B9;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+      "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif,
+      "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    background: #e8e8e8;
+    display: flex; justify-content: center; align-items: flex-start;
+    min-height: 100vh; padding: 20px;
+  }
+
+  .phone-frame {
+    width: 390px; min-height: 720px; background: var(--grey200);
+    border-radius: 44px; box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+    overflow: hidden; position: relative; border: 8px solid #1a1a1a;
+  }
+  .phone-frame .notch {
+    width: 126px; height: 34px; background: #1a1a1a; border-radius: 0 0 20px 20px;
+    margin: 0 auto; position: relative; z-index: 10;
+  }
+  .screen { min-height: 680px; position: relative; }
+  .step-label {
+    background: var(--fearlessness-medium); color: var(--white); text-align: center;
+    padding: 6px; font-size: 10px; font-weight: 600; letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .hidden { display: none !important; }
+
+  /* === Zip Checkout Header (matches LocalAppHeader) === */
+  .zip-header {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; background-color: transparent; padding: 16px 0;
+    position: relative;
+  }
+  .zip-header .zip-logo { display: flex; justify-content: center; }
+
+  /* === Success Page (matches payment/success/page.tsx) === */
+  .success-layout {
+    display: flex; flex-direction: column; align-items: center;
+    text-align: center; gap: 16px; margin-bottom: 16px;
+    padding: 0 16px;
+  }
+  .success-layout .heading-m {
+    font-size: 25px; font-weight: 600; color: var(--confidence); line-height: 1.3;
+  }
+  .success-layout .body-book {
+    font-size: 15px; font-weight: 400; color: var(--grey800); line-height: 1.5;
+  }
+
+  /* === Card (matches Card.module.css) === */
+  .zip-card {
+    border-radius: 8px; width: 100%;
+    box-shadow: 0px 8px 16px -8px rgba(0,0,0,0.08);
+    background-color: var(--white); padding: 16px; margin-bottom: 16px;
+  }
+  .zip-card.no-padding { padding: 0; }
+
+  /* === Order Summary (matches SimpleOrderSummary) === */
+  .order-summary-row {
+    display: flex; align-items: center; justify-content: space-between; width: 100%;
+  }
+  .order-summary-visible { padding: 16px 0 16px 16px; }
+  .order-summary-label { font-size: 14px; color: var(--grey800); font-weight: 400; }
+  .order-summary-amount { font-size: 14px; color: var(--grey800); font-weight: 400; }
+  .order-summary-details { padding: 0 0 16px 24px; display: flex; flex-direction: column; gap: 8px; }
+  .order-summary-details .row-label { font-size: 13px; color: var(--grey800); font-weight: 400; }
+  .order-summary-details .row-amount { font-size: 13px; color: var(--grey800); font-weight: 400; }
+  .due-today { padding: 0 0 16px 16px; }
+  .due-today .row-label { font-size: 14px; color: var(--confidence); font-weight: 500; }
+  .due-today .row-amount { font-size: 14px; color: var(--confidence); font-weight: 500; }
+
+  /* === Installment Graphic (matches PayInNInstallmentGraphic) === */
+  .installment-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    row-gap: 1.5rem; padding: 16px;
+  }
+  .installment-item {
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+  }
+  .installment-item .donut {
+    width: 32px; height: 32px; border-radius: 50%; position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .installment-item .donut svg { width: 32px; height: 32px; }
+  .installment-item .inst-content { margin-top: 4px; text-align: center; }
+  .installment-item .inst-price {
+    font-size: 13px; line-height: 18px; font-weight: 400; color: var(--grey800);
+  }
+  .installment-item .inst-date {
+    text-transform: capitalize; font-size: 10px; line-height: 14px;
+    font-weight: 400; color: var(--grey800);
+  }
+  .installment-item.first .inst-price { font-weight: 500; color: var(--confidence); }
+  .installment-item.first .inst-date { font-weight: 500; color: var(--confidence); }
+
+  /* Divider line within card */
+  .card-divider { height: 1px; background: var(--grey300); margin: 0; }
+
+  /* === Checkout Container (matches globals.css .container) === */
+  .checkout-container { max-width: 400px; margin: auto; padding: 0 16px 16px; }
+
+  /* === NEW: App Download CTA Card === */
+  .app-cta-card {
+    border-radius: 8px; width: 100%; padding: 20px;
+    margin-bottom: 16px; background: var(--confidence); color: var(--white);
+    position: relative; overflow: hidden;
+  }
+  .app-cta-card::before {
+    content: ''; position: absolute; top: -40px; right: -40px;
+    width: 120px; height: 120px; background: var(--fearlessness-dark);
+    border-radius: 50%; opacity: 0.4;
+  }
+  .app-cta-card .cta-heading {
+    font-size: 17px; font-weight: 600; color: var(--white);
+    margin-bottom: 6px; position: relative; z-index: 1;
+  }
+  .app-cta-card .cta-body {
+    font-size: 13px; color: var(--fearlessness-lighter); line-height: 1.5;
+    margin-bottom: 14px; position: relative; z-index: 1;
+  }
+  .app-cta-card .token-badge {
+    background: var(--fearlessness-dark); border-radius: 6px;
+    padding: 8px 10px; font-size: 12px; color: var(--fearlessness-light);
+    margin-bottom: 16px; display: flex; align-items: center; gap: 6px;
+    position: relative; z-index: 1;
+  }
+  .app-cta-card .token-badge svg { flex-shrink: 0; }
+
+  .store-buttons { display: flex; gap: 8px; position: relative; z-index: 1; }
+  .store-btn {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+    background: var(--white); color: var(--confidence); border: none;
+    border-radius: 6px; padding: 10px 12px; cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .store-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .store-btn:active { transform: scale(0.97); }
+  .store-btn .store-icon { width: 20px; height: 20px; flex-shrink: 0; }
+  .store-btn .store-text { text-align: left; line-height: 1.15; }
+  .store-btn .store-text small { font-size: 8px; display: block; color: var(--grey700); font-weight: 400; }
+  .store-btn .store-text span { font-size: 13px; font-weight: 600; display: block; }
+
+  /* === Token exchange screen === */
+  .token-exchange-screen { background: var(--white); text-align: center; }
+  .exchange-flow { padding: 32px 24px; }
+  .exchange-flow .device-visual { position: relative; margin-bottom: 24px; }
+  .exchange-flow .device-visual .phone-icon {
+    width: 72px; height: 72px; background: var(--fearlessness-lightest);
+    border-radius: 18px; display: flex; align-items: center; justify-content: center;
+    margin: 0 auto;
+  }
+  .exchange-flow .device-visual .transfer-dots {
+    display: flex; justify-content: center; gap: 6px; margin-top: 12px;
+  }
+  .exchange-flow .device-visual .transfer-dots .tdot {
+    width: 6px; height: 6px; background: var(--fearlessness); border-radius: 50%;
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  .exchange-flow .device-visual .transfer-dots .tdot:nth-child(2) { animation-delay: 0.2s; }
+  .exchange-flow .device-visual .transfer-dots .tdot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse { 0%, 100% { opacity: 0.2; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.2); } }
+
+  .exchange-flow h3 { font-size: 20px; font-weight: 600; color: var(--confidence); margin-bottom: 6px; }
+  .exchange-flow p { font-size: 14px; color: var(--grey700); line-height: 1.5; }
+
+  .exchange-flow .steps-list {
+    text-align: left; margin-top: 20px; background: var(--grey200);
+    border-radius: 8px; padding: 14px;
+  }
+  .exchange-flow .steps-list .step-item {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+    font-size: 13px; color: var(--grey800);
+  }
+  .exchange-flow .steps-list .step-item:last-child { margin-bottom: 0; }
+  .exchange-flow .steps-list .step-item .check { color: var(--success); font-weight: 700; }
+  .exchange-flow .steps-list .step-item .pending {
+    width: 14px; height: 14px; border: 2px solid var(--fearlessness);
+    border-top-color: transparent; border-radius: 50%;
+    animation: spin 0.6s linear infinite; flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .exchange-success { display: none; }
+  .exchange-success .check-big {
+    width: 64px; height: 64px; background: var(--success); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; color: var(--white); margin: 0 auto 14px;
+    animation: popIn 0.3s ease-out;
+  }
+  @keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+  .exchange-success h3 { font-size: 20px; font-weight: 600; color: var(--confidence); margin-bottom: 6px; }
+  .exchange-success p { font-size: 14px; color: var(--grey700); margin-bottom: 20px; }
+  .exchange-success .cta-btn {
+    background: var(--confidence); color: var(--white);
+    border: none; border-radius: 8px; padding: 14px 36px; font-size: 15px;
+    font-weight: 600; cursor: pointer; transition: opacity 0.15s;
+  }
+  .exchange-success .cta-btn:hover { opacity: 0.9; }
+
+  /* === App home === */
+  .app-home { background: var(--grey200); }
+  .app-home .home-header {
+    background: var(--confidence); padding: 20px 20px 28px; color: var(--white);
+  }
+  .app-home .home-header .greeting { font-size: 14px; color: var(--fearlessness-light); }
+  .app-home .home-header h2 { font-size: 24px; font-weight: 600; margin-top: 4px; color: var(--white); }
+  .app-home .home-header .balance-card {
+    background: rgba(170,143,255,0.12); border-radius: 12px; padding: 14px;
+    margin-top: 14px; border: 1px solid rgba(170,143,255,0.2);
+  }
+  .app-home .home-header .balance-card .lbl { font-size: 12px; color: var(--fearlessness-light); }
+  .app-home .home-header .balance-card .amt { font-size: 28px; font-weight: 600; margin-top: 4px; color: var(--white); }
+
+  .app-home .order-highlight {
+    background: var(--white); margin: -12px 16px 12px; border-radius: 8px;
+    padding: 14px; box-shadow: 0px 8px 16px -8px rgba(0,0,0,0.08);
+  }
+  .app-home .order-highlight .badge {
+    background: var(--success-bg); color: var(--success); font-size: 11px;
+    font-weight: 600; padding: 3px 8px; border-radius: 4px; display: inline-block; margin-bottom: 6px;
+  }
+  .app-home .order-highlight h4 { font-size: 15px; color: var(--confidence); font-weight: 500; }
+  .app-home .order-highlight .det { font-size: 13px; color: var(--grey700); margin-top: 3px; }
+
+  .app-home .manage-section { padding: 0 16px 16px; }
+  .app-home .manage-section h4 { font-size: 13px; color: var(--grey700); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.3px; }
+  .app-home .manage-card {
+    background: var(--white); border-radius: 8px; padding: 12px 14px;
+    display: flex; align-items: center; gap: 10px; margin-bottom: 6px;
+    box-shadow: 0px 4px 8px -4px rgba(0,0,0,0.05);
+  }
+  .app-home .manage-card .mc-icon { font-size: 20px; }
+  .app-home .manage-card .mc-text { font-size: 14px; color: var(--confidence); font-weight: 400; }
+  .app-home .manage-card .mc-arrow { margin-left: auto; color: var(--grey500); font-size: 18px; }
+
+  .app-home .nav-bar {
+    display: flex; justify-content: space-around; padding: 10px 0 6px;
+    background: var(--white); border-top: 1px solid var(--grey300);
+    position: absolute; bottom: 0; left: 0; right: 0;
+  }
+  .app-home .nav-bar .nav-item { text-align: center; font-size: 10px; color: var(--grey600); }
+  .app-home .nav-bar .nav-item.active { color: var(--fearlessness-medium); }
+  .app-home .nav-bar .nav-item .ni { font-size: 20px; display: block; margin-bottom: 2px; }
+
+  /* === Annotations === */
+  .annotation {
+    background: var(--fearlessness-lightest); border: 1px solid var(--fearlessness-lighter);
+    border-radius: 8px; padding: 10px 14px; font-size: 11px; color: var(--grey900);
+    margin: 12px 16px; line-height: 1.5;
+  }
+  .annotation strong { color: var(--fearlessness-dark); }
+
+  /* === Prototype chrome === */
+  .proto-title { text-align: center; margin-bottom: 24px; }
+  .proto-title h1 { font-size: 22px; color: var(--confidence); font-weight: 600; }
+  .proto-title p { font-size: 13px; color: var(--grey700); margin-top: 6px; }
+
+  .step-dots { display: flex; gap: 6px; justify-content: center; margin-top: 10px; }
+  .step-dots .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--grey400);
+    transition: all 0.3s;
+  }
+  .step-dots .dot.active { background: var(--fearlessness); width: 24px; border-radius: 4px; }
+
+  .step-nav { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+  .step-nav button {
+    padding: 8px 20px; border-radius: 8px; border: 2px solid var(--fearlessness);
+    background: var(--white); color: var(--fearlessness-medium); font-weight: 600;
+    cursor: pointer; font-size: 13px; transition: all 0.2s;
+  }
+  .step-nav button:hover { background: var(--fearlessness); color: var(--white); }
+  .step-nav button:disabled { opacity: 0.3; cursor: not-allowed; }
+  .step-nav button.primary { background: var(--fearlessness-medium); color: var(--white); border-color: var(--fearlessness-medium); }
+  .step-nav button.primary:hover { background: var(--fearlessness-dark); border-color: var(--fearlessness-dark); }
+</style>
+</head>
+<body>
+
+<div style="max-width: 500px; margin: 0 auto;">
+  <div class="proto-title">
+    <h1>Checkout Confirmation → App</h1>
+    <p>Post-purchase CTA with single-use token handoff</p>
+    <div class="step-dots">
+      <div class="dot active" data-step="0"></div>
+      <div class="dot" data-step="1"></div>
+      <div class="dot" data-step="2"></div>
+    </div>
+  </div>
+
+  <div class="phone-frame">
+    <div class="notch"></div>
+
+    <!-- ============================================ -->
+    <!-- Step 1: Checkout Confirmation / Success Page -->
+    <!-- ============================================ -->
+    <div class="screen" id="step-0" style="background: var(--grey200);">
+      <div class="step-label">Step 1 · Checkout Confirmation Page</div>
+
+      <!-- Zip Header (matches LocalAppHeader) -->
+      <div class="zip-header">
+        <div class="zip-logo">
+          <svg width="60" height="24" viewBox="0 0 60 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7.5 4.5H0L8.5 19.5H16L7.5 4.5Z" fill="#1A0826"/>
+            <path d="M20.5 4.5H28V19.5H20.5V4.5Z" fill="#1A0826"/>
+            <path d="M32 4.5H39.5V10.5H45.5V4.5H53V19.5H45.5V13.5H39.5V19.5H32V4.5Z" fill="#1A0826"/>
+            <path d="M0 19.5L16 4.5" stroke="#1A0826" stroke-width="0"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="checkout-container">
+        <!-- Success Layout (matches payment/success/page.tsx) -->
+        <div class="success-layout">
+          <!-- ShoppingCartInHand SVG (actual from codebase) -->
+          <svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" fill="none" role="img">
+            <title>A shopping cart in the palm of a hand</title>
+            <path d="M22.2544 100.715C24.3998 88.5455 30.9173 82.7995 41.9938 81.1463C52.4876 79.5801 81.565 90.7937 81.565 104.984C81.565 104.984 86.0754 109.166 88.177 114.827C94.8751 132.868 58.9919 133.245 41.9938 124.171C31.9547 118.812 20.1089 112.884 22.2544 100.715Z" fill="white" stroke="#1A0826" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M43.068 91.2349L43.3312 94.6502C43.5068 94.6502 44.7359 94.6525 44.9109 94.6502L44.5678 91.2352L43.068 91.2349Z" fill="#1A0826"/>
+            <path d="M67.552 104.326C58.3376 104.326 59.3883 94.6502 65.9725 94.6502H59.8464C56.6872 97.7282 57.0212 102.017 60.5058 104.326H67.552Z" fill="#1A0826"/>
+            <path d="M67.5517 46.6484L31 42.6895L35.6873 48.1557L72.2614 51.7041L67.5517 46.6484Z" fill="#AA8FFF"/>
+            <path d="M45.7006 104.326C36.4862 104.326 37.2143 94.6502 43.3312 94.6502L43.068 91.2349C32.8005 91.2349 31.3256 107.907 45.7006 107.907H67.552H100.257H122.31H128.894C131.514 107.907 131.685 104.342 128.894 104.342C120.451 104.342 113.149 104.339 104.761 104.336L100.257 104.334C89.8793 104.33 77.4682 104.326 67.552 104.326H60.5058H45.7006Z" fill="#AA8FFF"/>
+            <path d="M40.6985 112.781C40.6985 115.472 42.938 117.654 45.7006 117.654C48.4632 117.654 50.7027 115.472 50.7027 112.781C50.7027 110.089 48.4632 107.907 45.7006 107.907C42.938 107.907 40.6985 110.089 40.6985 112.781Z" fill="#1A0826"/>
+            <path d="M95.2908 112.798C95.2908 115.5 97.514 117.689 100.257 117.689C102.999 117.689 105.222 115.5 105.222 112.798C105.222 110.097 102.999 107.907 100.257 107.907C97.514 107.907 95.2908 110.097 95.2908 112.798Z" fill="#1A0826"/>
+            <path d="M117.344 112.798C117.344 115.5 119.567 117.689 122.31 117.689C125.052 117.689 127.276 115.5 127.276 112.798C127.276 110.097 125.052 107.907 122.31 107.907C119.567 107.907 117.344 110.097 117.344 112.798Z" fill="#1A0826"/>
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M40.3745 53.6219L44.5678 91.2352L44.9109 94.6502H52.5457H59.8464H65.9725C76.1024 94.6139 100.257 94.6502 100.257 94.6502H106.779H113.098H125.735H131L130.973 61.3899L125.735 60.9408L113.098 59.8573L106.779 59.3155L100.257 58.7562L76.9711 56.7597L47.113 54.1996L40.3745 53.6219Z" fill="#F3F3E0"/>
+            <path d="M62.5862 112.798C62.5862 115.5 64.8095 117.689 67.552 117.689C70.2945 117.689 72.5177 115.5 72.5177 112.798C72.5177 110.097 70.2945 107.907 67.552 107.907C64.8095 107.907 62.5862 110.097 62.5862 112.798Z" fill="#1A0826"/>
+            <path d="M40.3745 53.6219L44.5678 91.2352M40.3745 53.6219L47.113 54.1996M40.3745 53.6219L35.6873 48.1557M44.9109 94.6502H52.5457M44.9109 94.6502L44.5678 91.2352M44.9109 94.6502C44.7359 94.6525 43.5068 94.6502 43.3312 94.6502M45.7006 104.326C36.4862 104.326 37.2143 94.6502 43.3312 94.6502M45.7006 104.326C53.2069 104.326 57.2306 104.326 60.5058 104.326M45.7006 104.326H60.5058M45.7006 107.907C31.3256 107.907 32.8005 91.2349 43.068 91.2349M45.7006 107.907C42.938 107.907 40.6985 110.089 40.6985 112.781C40.6985 115.472 42.938 117.654 45.7006 117.654M45.7006 107.907C48.4632 107.907 50.7027 110.089 50.7027 112.781C50.7027 115.472 48.4632 117.654 45.7006 117.654M45.7006 107.907H67.552M65.9725 94.6502C76.1024 94.6139 100.257 94.6502 100.257 94.6502M65.9725 94.6502C59.3883 94.6502 58.3376 104.326 67.552 104.326M65.9725 94.6502H59.8464M52.5457 94.6502H59.8464M52.5457 94.6502L51.7169 88.2182M100.257 94.6502H106.779M100.257 94.6502V88.2182M106.779 94.6502H113.098M106.779 94.6502V59.3155M113.098 94.6502H125.735M113.098 94.6502V88.2182M125.735 94.6502H131L130.973 61.3899L125.735 60.9408M125.735 94.6502V88.2182M113.098 65.5852V59.8573M113.098 65.5852V88.2182M113.098 65.5852L125.735 66.4539M125.735 66.4539V60.9408M125.735 66.4539V88.2182M67.552 104.326C64.3411 104.326 63.204 104.326 60.5058 104.326M67.552 104.326H60.5058M67.552 104.326C77.4682 104.326 89.8793 104.33 100.257 104.334M43.068 91.2349L43.3312 94.6502M43.068 91.2349C43.068 91.2349 43.7026 91.2351 44.5678 91.2352M43.068 91.2349L44.5678 91.2352M60.5058 104.326C57.0212 102.017 56.6872 97.7282 59.8464 94.6502M47.9214 60.3095L47.113 54.1996M47.9214 60.3095L51.7169 88.2182M47.9214 60.3095L75.9867 88.2182M47.9214 60.3095L74.089 62.5093M100.257 64.7091V58.7562M100.257 64.7091L74.089 62.5093M100.257 64.7091V88.2182M74.089 62.5093L100.257 88.2182M45.7006 117.654C44.2966 117.654 47.1038 117.654 45.7006 117.654ZM100.257 104.334C101.799 104.334 103.297 104.335 104.761 104.336M100.257 104.334L104.761 104.336M113.098 59.8573L125.735 60.9408M113.098 59.8573L106.779 59.3155M106.779 59.3155L100.257 58.7562M100.257 58.7562L76.9711 56.7597M47.113 54.1996L76.9711 56.7597M76.9711 56.7597L72.2614 51.7041M125.735 88.2182H113.098M51.7169 88.2182H75.9867M100.257 88.2182H75.9867M35.6873 48.1557L31 42.6895L67.5517 46.6484L72.2614 51.7041M35.6873 48.1557L72.2614 51.7041M67.552 117.689C64.8095 117.689 62.5862 115.5 62.5862 112.798C62.5862 110.097 64.8095 107.907 67.552 107.907M67.552 117.689C70.2945 117.689 72.5177 115.5 72.5177 112.798C72.5177 110.097 70.2945 107.907 67.552 107.907M67.552 117.689C66.1581 117.689 68.945 117.689 67.552 117.689ZM67.552 107.907H100.257M100.257 117.689C97.514 117.689 95.2908 115.5 95.2908 112.798C95.2908 110.097 97.514 107.907 100.257 107.907M100.257 117.689C102.999 117.689 105.222 115.5 105.222 112.798C105.222 110.097 102.999 107.907 100.257 107.907M100.257 117.689C98.8627 117.689 101.65 117.689 100.257 117.689ZM100.257 107.907H122.31M122.31 117.689C119.567 117.689 117.344 115.5 117.344 112.798C117.344 110.097 119.567 107.907 122.31 107.907M122.31 117.689C125.052 117.689 127.276 115.5 127.276 112.798C127.276 110.097 125.052 107.907 122.31 107.907M122.31 117.689C120.916 117.689 123.703 117.689 122.31 117.689ZM122.31 107.907H128.894C131.514 107.907 131.685 104.342 128.894 104.342C120.451 104.342 113.149 104.339 104.761 104.336" stroke="#1A0826" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M83 49.2172L86.9345 42.8679C84.6152 38.8222 84.2602 33.6344 86.4317 29.3263C90.0559 22.133 99.7278 19.3681 106.624 23.8843C112.669 27.846 114.761 36.2095 111.397 42.4841C107.446 49.854 97.2967 51.8715 90.7371 47.132L83 49.2172ZM99.0151 44.4992L97.5765 43.0156L91.6504 36.9006L95.1904 33.1484L96.8158 34.6493L100.164 27.5182L104.177 28.8953L106.189 29.5835L99.0151 44.4992Z" fill="#AA8FFF" stroke="#1A0826" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M18.4677 81.1397C18.4677 75.7491 16.7371 69.3813 7 69.3813C13.0825 69.3813 18.3793 66.2908 18.3791 57.2412C18.3892 65.9024 23.4921 69.3342 30.8006 69.3342C22.4031 69.3342 18.4677 73.1466 18.4677 81.1397Z" fill="white" stroke="#1A0826" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M58.9649 37.6391C58.9649 34.0463 57.8051 29.8002 51.3103 29.8002C55.3709 29.8002 58.905 27.7411 58.905 21.6895C58.905 27.4772 62.3088 29.7688 67.1851 29.7688C61.5868 29.7688 58.9649 32.3113 58.9649 37.6391Z" fill="white" stroke="#1A0826" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M145.777 89.6895C145.777 86.0966 144.617 81.8505 138.125 81.8505C142.186 81.8505 145.72 79.7915 145.72 73.7398C145.72 79.5275 149.124 81.8191 154 81.8191C148.402 81.8191 145.777 84.3616 145.777 89.6895Z" fill="white" stroke="#1A0826" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M139.465 137.689H94.212H73.7015C20.9604 137.689 7.61961 121.19 16.5716 106.055C24.2257 93.1151 45.3668 98.7139 65.0493 114.685C65.0493 114.685 70.2835 110.837 77.0632 115.443C89.1499 100.907 100.209 89.5455 108.374 90.7816C110.144 91.0495 111.778 91.9096 113.257 93.4579C110.39 96.5759 107.813 99.5213 105.444 102.343C102.702 105.608 100.24 108.708 97.928 111.718C112.16 105.97 129.411 85.8439 136.698 97.8027C134.003 100.028 130.34 103.3 126.048 107.029C135.538 103.259 142.762 102.708 145 108.423C145 108.423 127.274 119.305 113.383 127.851C122.279 127.851 139.465 126.632 139.465 137.689Z" fill="#C87864" stroke="#1A0826" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+
+          <div class="heading-m">Thank you!</div>
+          <div class="body-book">Your payment to StubHub was successful.</div>
+        </div>
+
+        <!-- Order Summary Card (matches SimpleOrderSummary) -->
+        <div class="zip-card no-padding">
+          <div class="order-summary-row order-summary-visible">
+            <span class="order-summary-label">Order total (2 items)</span>
+            <span class="order-summary-amount">$320.00</span>
+          </div>
+          <div class="card-divider"></div>
+
+          <!-- Installment Graphic (matches PayInNInstallmentGraphic) -->
+          <div class="installment-grid">
+            <div class="installment-item first">
+              <div class="donut">
+                <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="none" stroke="#E2E1DF" stroke-width="4"/><circle cx="16" cy="16" r="12" fill="none" stroke="#AA8FFF" stroke-width="4" stroke-dasharray="18.85 56.55" stroke-dashoffset="0" transform="rotate(-90 16 16)"/></svg>
+              </div>
+              <div class="inst-content">
+                <div class="inst-price">$80.00</div>
+                <div class="inst-date">Due Today</div>
+              </div>
+            </div>
+            <div class="installment-item">
+              <div class="donut">
+                <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="none" stroke="#E2E1DF" stroke-width="4"/><circle cx="16" cy="16" r="12" fill="none" stroke="#AA8FFF" stroke-width="4" stroke-dasharray="37.7 37.7" stroke-dashoffset="0" transform="rotate(-90 16 16)"/></svg>
+              </div>
+              <div class="inst-content">
+                <div class="inst-price">$80.00</div>
+                <div class="inst-date">Apr 17th</div>
+              </div>
+            </div>
+            <div class="installment-item">
+              <div class="donut">
+                <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="none" stroke="#E2E1DF" stroke-width="4"/><circle cx="16" cy="16" r="12" fill="none" stroke="#AA8FFF" stroke-width="4" stroke-dasharray="56.55 18.85" stroke-dashoffset="0" transform="rotate(-90 16 16)"/></svg>
+              </div>
+              <div class="inst-content">
+                <div class="inst-price">$80.00</div>
+                <div class="inst-date">May 15th</div>
+              </div>
+            </div>
+            <div class="installment-item">
+              <div class="donut">
+                <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="none" stroke="#AA8FFF" stroke-width="4"/></svg>
+              </div>
+              <div class="inst-content">
+                <div class="inst-price">$80.00</div>
+                <div class="inst-date">Jun 12th</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-divider"></div>
+          <div class="order-summary-row due-today">
+            <span class="row-label" style="padding-top: 12px;">Due Today</span>
+            <span class="row-amount" style="padding-top: 12px; padding-right: 16px;">$80.00</span>
+          </div>
+        </div>
+
+        <!-- NEW: App Download CTA (the addition to the existing confirmation page) -->
+        <div class="app-cta-card">
+          <div class="cta-heading">Manage your payments & download the app</div>
+          <div class="cta-body">Track your payment schedule, get reminders, and manage all your Zip orders in one place.</div>
+          <div class="token-badge">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1C4.24 1 2 3.24 2 6V8C1.45 8 1 8.45 1 9V12C1 12.55 1.45 13 2 13H12C12.55 13 13 12.55 13 12V9C13 8.45 12.55 8 12 8V6C12 3.24 9.76 1 7 1ZM8 10.5H6V9.5H8V10.5ZM10 8H4V6C4 4.34 5.34 3 7 3C8.66 3 10 4.34 10 6V8Z" fill="#C9B3FF"/></svg>
+            Auto sign-in enabled — no password needed
+          </div>
+          <div class="store-buttons">
+            <button class="store-btn" onclick="goToStep(1)">
+              <svg class="store-icon" viewBox="0 0 20 20" fill="none"><path d="M14.94 10.57c-.02-2.31 1.89-3.42 1.97-3.47-1.07-1.57-2.74-1.78-3.34-1.81-1.42-.14-2.77.84-3.49.84-.72 0-1.83-.82-3.01-.8-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.69 2.37 2.89 2.32 1.16-.05 1.6-.75 3-.75 1.4 0 1.8.75 3.01.73 1.25-.02 2.04-1.13 2.8-2.25.89-1.29 1.25-2.54 1.27-2.6-.03-.01-2.44-.94-2.48-3.71zM12.63 3.82c.64-.78 1.08-1.86.96-2.94-.93.04-2.05.62-2.72 1.39-.59.69-1.11 1.79-.97 2.85 1.04.08 2.1-.53 2.73-1.3z" fill="#1A0826"/></svg>
+              <span class="store-text"><small>Download on the</small><span>App Store</span></span>
+            </button>
+            <button class="store-btn" onclick="goToStep(1)">
+              <svg class="store-icon" viewBox="0 0 20 20" fill="none"><path d="M3.18 2.04L10.86 10l-7.68 7.96c-.22-.2-.36-.5-.36-.84V2.88c0-.34.14-.64.36-.84zm.72-.6l9.2 5.12-2.24 2.32L3.9 1.44zm9.2 12l-2.24-2.32 2.24-2.32 2.56 1.42c.72.4.72 1.4 0 1.8L13.1 13.44zm-2.94-3.02L2.48 18.1l9.2-5.12-2.52-2.56z" fill="#1A0826"/></svg>
+              <span class="store-text"><small>Get it on</small><span>Google Play</span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="annotation">
+        <strong>New addition:</strong> The "Manage your payments & download the app" CTA card is added below the existing order summary. Deep-link carries a single-use token so the user skips login on app open.
+      </div>
+    </div>
+
+    <!-- ======================================= -->
+    <!-- Step 2: Token Exchange in App            -->
+    <!-- ======================================= -->
+    <div class="screen token-exchange-screen hidden" id="step-1">
+      <div class="step-label">Step 2 · App Opens with Token Auth</div>
+
+      <div class="zip-header">
+        <div class="zip-logo">
+          <svg width="60" height="24" viewBox="0 0 60 24" fill="none"><path d="M7.5 4.5H0L8.5 19.5H16L7.5 4.5Z" fill="#1A0826"/><path d="M20.5 4.5H28V19.5H20.5V4.5Z" fill="#1A0826"/><path d="M32 4.5H39.5V10.5H45.5V4.5H53V19.5H45.5V13.5H39.5V19.5H32V4.5Z" fill="#1A0826"/></svg>
+        </div>
+      </div>
+
+      <div class="exchange-flow">
+        <div id="exchangeLoading">
+          <div class="device-visual">
+            <div class="phone-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M17 1H7C5.9 1 5 1.9 5 3V21C5 22.1 5.9 23 7 23H17C18.1 23 19 22.1 19 21V3C19 1.9 18.1 1 17 1ZM12 21C11.45 21 11 20.55 11 20C11 19.45 11.45 19 12 19C12.55 19 13 19.45 13 20C13 20.55 12.55 21 12 21ZM17 18H7V4H17V18Z" fill="#6542BE"/></svg>
+            </div>
+            <div class="transfer-dots">
+              <div class="tdot"></div>
+              <div class="tdot"></div>
+              <div class="tdot"></div>
+            </div>
+          </div>
+          <h3>Setting up your account...</h3>
+          <p>Securely signing you in using your checkout session.</p>
+          <div class="steps-list">
+            <div class="step-item"><span class="check">✓</span> Deep link received from checkout</div>
+            <div class="step-item"><span class="check">✓</span> Single-use token extracted</div>
+            <div class="step-item" id="exchangeStep3"><span class="pending"></span> Exchanging token for session...</div>
+          </div>
+        </div>
+        <div class="exchange-success" id="exchangeSuccess">
+          <div class="check-big">✓</div>
+          <h3>You're all set!</h3>
+          <p>Your account is ready. Your recent StubHub order is already synced.</p>
+          <button class="cta-btn" onclick="goToStep(2)">View My Dashboard</button>
+        </div>
+      </div>
+      <div class="annotation">
+        <strong>Token handoff:</strong> Single-use, 60–120s TTL, bound to user + device. Exchanged server-side for a secure session. On failure → falls back to normal sign-in.
+      </div>
+    </div>
+
+    <!-- ======================================= -->
+    <!-- Step 3: App Dashboard                    -->
+    <!-- ======================================= -->
+    <div class="screen app-home hidden" id="step-2" style="min-height: 680px;">
+      <div class="step-label">Step 3 · App Dashboard (Authenticated)</div>
+      <div class="home-header">
+        <div class="greeting">Good evening,</div>
+        <h2>Sarah</h2>
+        <div class="balance-card">
+          <div class="lbl">Available to spend</div>
+          <div class="amt">$1,500.00</div>
+        </div>
+      </div>
+      <div class="order-highlight">
+        <div class="badge">New Order</div>
+        <h4>StubHub</h4>
+        <div class="det">$320.00 · 4 payments of $80.00</div>
+        <div class="det">Next payment: Apr 17, 2026</div>
+      </div>
+      <div class="manage-section">
+        <h4>Manage</h4>
+        <div class="manage-card">
+          <span class="mc-icon">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="3" width="16" height="14" rx="2" stroke="#544A5A" stroke-width="1.5" fill="none"/><path d="M2 7H18" stroke="#544A5A" stroke-width="1.5"/><path d="M6 3V1M14 3V1" stroke="#544A5A" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </span>
+          <span class="mc-text">View payment schedule</span>
+          <span class="mc-arrow">›</span>
+        </div>
+        <div class="manage-card">
+          <span class="mc-icon">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 2C5.58 2 2 5.58 2 10C2 14.42 5.58 18 10 18C14.42 18 18 14.42 18 10C18 5.58 14.42 2 10 2ZM10 16C6.69 16 4 13.31 4 10C4 6.69 6.69 4 10 4C13.31 4 16 6.69 16 10C16 13.31 13.31 16 10 16Z" fill="#544A5A"/><path d="M10.5 6H9V11L13.25 13.52L14 12.24L10.5 10.15V6Z" fill="#544A5A"/></svg>
+          </span>
+          <span class="mc-text">Set payment reminders</span>
+          <span class="mc-arrow">›</span>
+        </div>
+        <div class="manage-card">
+          <span class="mc-icon">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="4" width="16" height="12" rx="2" stroke="#544A5A" stroke-width="1.5" fill="none"/><path d="M2 8H18" stroke="#544A5A" stroke-width="1.5"/><path d="M5 12H9" stroke="#544A5A" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </span>
+          <span class="mc-text">Update payment method</span>
+          <span class="mc-arrow">›</span>
+        </div>
+        <div class="manage-card">
+          <span class="mc-icon">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 4H16V16H4V4Z" stroke="#544A5A" stroke-width="1.5" fill="none" rx="1"/><path d="M7 8H13M7 11H11" stroke="#544A5A" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </span>
+          <span class="mc-text">View order details</span>
+          <span class="mc-arrow">›</span>
+        </div>
+      </div>
+      <div class="nav-bar">
+        <div class="nav-item active"><span class="ni">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 10L10 3L17 10V17H12V13H8V17H3V10Z" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+        </span>Home</div>
+        <div class="nav-item"><span class="ni">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M13 7L7 13M7 7L13 13" stroke="currentColor" stroke-width="1.5"/></svg>
+        </span>Shop</div>
+        <div class="nav-item"><span class="ni">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="4" width="16" height="12" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+        </span>Card</div>
+        <div class="nav-item"><span class="ni">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="7" r="3" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M4 17C4 13.69 6.69 11 10 11C13.31 11 16 13.69 16 17" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+        </span>Profile</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step-nav">
+    <button id="prevBtn" onclick="prevStep()" disabled>← Back</button>
+    <button id="nextBtn" class="primary" onclick="nextStep()">Next →</button>
+  </div>
+</div>
+
+<script>
+let currentStep = 0;
+const totalSteps = 3;
+
+function goToStep(step) {
+  document.getElementById(`step-${currentStep}`).classList.add('hidden');
+  currentStep = step;
+  document.getElementById(`step-${currentStep}`).classList.remove('hidden');
+  updateDots();
+  updateNav();
+  if (step === 1) simulateExchange();
+}
+
+function nextStep() { if (currentStep < totalSteps - 1) goToStep(currentStep + 1); }
+function prevStep() { if (currentStep > 0) goToStep(currentStep - 1); }
+
+function updateDots() {
+  document.querySelectorAll('.step-dots .dot').forEach((d, i) => {
+    d.classList.toggle('active', i === currentStep);
+  });
+}
+
+function updateNav() {
+  document.getElementById('prevBtn').disabled = currentStep === 0;
+  document.getElementById('nextBtn').disabled = currentStep === totalSteps - 1;
+}
+
+function simulateExchange() {
+  const loading = document.getElementById('exchangeLoading');
+  const success = document.getElementById('exchangeSuccess');
+  const step3 = document.getElementById('exchangeStep3');
+  loading.style.display = 'block';
+  success.style.display = 'none';
+  step3.innerHTML = '<span class="pending"></span> Exchanging token for session...';
+
+  setTimeout(() => {
+    step3.innerHTML = '<span class="check">✓</span> Session established securely';
+  }, 1800);
+
+  setTimeout(() => {
+    loading.style.display = 'none';
+    success.style.display = 'block';
+  }, 2800);
+}
+</script>
+</body>
+</html>

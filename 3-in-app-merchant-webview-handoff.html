@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototype 3: In-App Merchant WebView → Checkout Handoff</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f0f0; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding: 20px; }
+
+  .phone-frame {
+    width: 375px; min-height: 740px; background: #fff; border-radius: 40px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15); overflow: hidden; position: relative;
+    border: 8px solid #1a1a1a;
+  }
+  .phone-frame .notch {
+    width: 150px; height: 28px; background: #1a1a1a; border-radius: 0 0 18px 18px;
+    margin: 0 auto; position: relative; z-index: 10;
+  }
+  .screen { min-height: 700px; position: relative; }
+  .step-label {
+    background: #7B61FF; color: #fff; text-align: center; padding: 8px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .hidden { display: none !important; }
+
+  /* Comparison toggle */
+  .compare-toggle {
+    display: flex; background: #f0f0f0; border-radius: 10px; padding: 3px; margin-bottom: 20px;
+  }
+  .compare-toggle button {
+    flex: 1; padding: 10px; border: none; border-radius: 8px; font-size: 13px;
+    font-weight: 600; cursor: pointer; transition: all 0.2s; background: transparent; color: #888;
+  }
+  .compare-toggle button.active { background: #fff; color: #1a1a1a; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .compare-toggle button.active.current { background: #ff4444; color: #fff; }
+  .compare-toggle button.active.proposed { background: #00C48C; color: #fff; }
+
+  /* Zip App native bar */
+  .zip-app-bar {
+    background: #7B61FF; padding: 10px 16px; display: flex; align-items: center; gap: 10px; color: #fff;
+  }
+  .zip-app-bar .back-arrow { font-size: 18px; cursor: pointer; }
+  .zip-app-bar .title { font-size: 14px; font-weight: 600; flex: 1; }
+  .zip-app-bar .dots { font-size: 18px; }
+
+  /* URL bar (WebView) */
+  .url-bar {
+    background: #f0f0f0; padding: 8px 16px; display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid #e0e0e0;
+  }
+  .url-bar .lock { color: #00C48C; font-size: 12px; }
+  .url-bar .url { font-size: 11px; color: #888; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* StubHub mock */
+  .stubhub-page { background: #fff; }
+  .stubhub-header {
+    background: #1F2B4D; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .stubhub-header .logo { color: #fff; font-weight: 700; font-size: 16px; }
+  .stubhub-header .search { background: rgba(255,255,255,0.1); border-radius: 8px; padding: 6px 12px; font-size: 12px; color: rgba(255,255,255,0.5); flex: 1; margin: 0 12px; }
+
+  .event-card {
+    padding: 16px; border-bottom: 1px solid #f0f0f0;
+  }
+  .event-card .event-img {
+    width: 100%; height: 140px; background: linear-gradient(135deg, #667eea, #764ba2);
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 40px; margin-bottom: 12px;
+  }
+  .event-card h3 { font-size: 16px; color: #1a1a1a; margin-bottom: 4px; }
+  .event-card .meta { font-size: 13px; color: #888; margin-bottom: 12px; }
+  .event-card .price-row { display: flex; justify-content: space-between; align-items: center; }
+  .event-card .price { font-size: 18px; font-weight: 700; color: #1a1a1a; }
+  .event-card .zip-price { font-size: 12px; color: #7B61FF; font-weight: 600; }
+
+  .buy-btn {
+    background: #1F2B4D; color: #fff; border: none; border-radius: 10px;
+    padding: 12px 24px; font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .buy-btn:hover { transform: scale(1.03); }
+
+  .zip-badge-btn {
+    background: linear-gradient(135deg, #7B61FF, #5B3FD9); color: #fff;
+    border: none; border-radius: 10px; padding: 12px 24px; font-size: 14px;
+    font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px;
+    transition: transform 0.15s;
+  }
+  .zip-badge-btn:hover { transform: scale(1.03); }
+
+  /* CURRENT: Login prompt (the bad experience) */
+  .login-prompt { background: #fff; }
+  .login-prompt .login-header {
+    text-align: center; padding: 30px 24px 20px;
+  }
+  .login-prompt .login-header .zip-wordmark { font-size: 28px; font-weight: 800; color: #7B61FF; margin-bottom: 8px; }
+  .login-prompt .login-header p { font-size: 14px; color: #888; }
+
+  .login-prompt .form { padding: 0 24px; }
+  .login-prompt .form .input-group { margin-bottom: 16px; }
+  .login-prompt .form .input-group label { font-size: 12px; color: #888; display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .login-prompt .form .input-group input {
+    width: 100%; padding: 14px 16px; border: 2px solid #e0e0e0; border-radius: 10px;
+    font-size: 15px; outline: none; transition: border-color 0.2s;
+  }
+  .login-prompt .form .input-group input:focus { border-color: #7B61FF; }
+  .login-prompt .form .submit-btn {
+    width: 100%; padding: 14px; background: linear-gradient(135deg, #7B61FF, #5B3FD9);
+    color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: 600;
+    cursor: pointer; margin-top: 8px;
+  }
+
+  .friction-callout {
+    background: #FFEBEE; border: 2px solid #EF5350; border-radius: 12px;
+    padding: 14px; margin: 20px 24px; text-align: center;
+  }
+  .friction-callout .icon { font-size: 24px; margin-bottom: 6px; }
+  .friction-callout .title { font-size: 14px; font-weight: 700; color: #C62828; margin-bottom: 4px; }
+  .friction-callout .desc { font-size: 12px; color: #B71C1C; line-height: 1.4; }
+
+  /* PROPOSED: Handoff flow */
+  .handoff-screen { background: #fff; text-align: center; }
+  .handoff-screen .top { padding: 16px 20px; }
+  .handoff-screen .zip-wordmark { font-size: 24px; font-weight: 800; color: #7B61FF; }
+
+  .handoff-flow { padding: 24px; }
+  .handoff-flow .visual {
+    position: relative; margin-bottom: 24px;
+  }
+  .handoff-flow .visual .shield {
+    width: 72px; height: 72px; background: linear-gradient(135deg, #7B61FF, #5B3FD9);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    margin: 0 auto; font-size: 36px; box-shadow: 0 8px 30px rgba(123,97,255,0.3);
+  }
+  .handoff-flow .visual .ring {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 96px; height: 96px; border: 3px solid rgba(123,97,255,0.2);
+    border-top-color: #7B61FF; border-radius: 50%; animation: spin 1.5s linear infinite;
+  }
+  @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+  .handoff-flow h3 { font-size: 18px; color: #1a1a1a; margin-bottom: 8px; }
+  .handoff-flow p { font-size: 14px; color: #888; line-height: 1.5; margin-bottom: 20px; }
+
+  .handoff-steps {
+    text-align: left; background: #f8f6ff; border-radius: 12px; padding: 16px;
+  }
+  .handoff-steps .hs-item {
+    display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px;
+    font-size: 13px; color: #555; line-height: 1.4;
+  }
+  .handoff-steps .hs-item:last-child { margin-bottom: 0; }
+  .handoff-steps .hs-item .hs-check { color: #00C48C; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+  .handoff-steps .hs-item .hs-spin {
+    width: 16px; height: 16px; border: 2px solid #7B61FF; border-top-color: transparent;
+    border-radius: 50%; animation: spin2 0.6s linear infinite; flex-shrink: 0;
+  }
+  @keyframes spin2 { to { transform: rotate(360deg); } }
+
+  .handoff-success { display: none; text-align: center; padding: 30px 24px; }
+  .handoff-success .big-check {
+    width: 72px; height: 72px; background: #00C48C; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px; color: #fff; margin: 0 auto 16px;
+    animation: popIn 0.3s ease-out;
+  }
+  @keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+  .handoff-success h3 { font-size: 20px; color: #1a1a1a; margin-bottom: 8px; }
+  .handoff-success p { font-size: 14px; color: #888; margin-bottom: 4px; }
+
+  /* Checkout (authenticated) */
+  .checkout-auth { background: #fff; }
+  .checkout-auth .ch-bar {
+    background: linear-gradient(135deg, #7B61FF, #5B3FD9); padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px; color: #fff;
+  }
+  .checkout-auth .ch-bar .back { font-size: 18px; cursor: pointer; }
+  .checkout-auth .ch-bar .title { font-size: 15px; font-weight: 600; flex: 1; }
+  .checkout-auth .ch-bar .user-badge {
+    background: rgba(255,255,255,0.2); border-radius: 20px; padding: 4px 10px;
+    font-size: 11px; display: flex; align-items: center; gap: 4px;
+  }
+
+  .checkout-auth .ch-body { padding: 20px; }
+  .checkout-auth .ch-body .section-title { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+
+  .checkout-auth .order-box {
+    background: #f8f6ff; border-radius: 12px; padding: 16px; margin-bottom: 20px;
+    border: 1px solid #e8e0ff;
+  }
+  .checkout-auth .order-box .ob-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .checkout-auth .order-box .ob-row:last-child { margin-bottom: 0; }
+  .checkout-auth .order-box .ob-label { font-size: 13px; color: #888; }
+  .checkout-auth .order-box .ob-value { font-size: 14px; color: #1a1a1a; font-weight: 600; }
+
+  .checkout-auth .payment-option {
+    background: #fff; border: 2px solid #7B61FF; border-radius: 12px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px; margin-bottom: 10px;
+  }
+  .checkout-auth .payment-option .po-radio {
+    width: 20px; height: 20px; border-radius: 50%; border: 2px solid #7B61FF;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .checkout-auth .payment-option .po-radio .po-dot {
+    width: 10px; height: 10px; background: #7B61FF; border-radius: 50%;
+  }
+  .checkout-auth .payment-option .po-text { flex: 1; }
+  .checkout-auth .payment-option .po-text .po-title { font-size: 14px; font-weight: 600; color: #1a1a1a; }
+  .checkout-auth .payment-option .po-text .po-sub { font-size: 12px; color: #888; margin-top: 2px; }
+
+  .checkout-auth .confirm-btn {
+    width: 100%; padding: 16px; background: linear-gradient(135deg, #7B61FF, #5B3FD9);
+    color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 600;
+    cursor: pointer; margin-top: 16px; transition: transform 0.15s;
+  }
+  .checkout-auth .confirm-btn:hover { transform: scale(1.02); }
+
+  .success-callout {
+    background: #E8F5E9; border: 2px solid #4CAF50; border-radius: 12px;
+    padding: 14px; margin: 16px 0; text-align: center;
+  }
+  .success-callout .icon { font-size: 20px; margin-bottom: 4px; }
+  .success-callout .title { font-size: 13px; font-weight: 700; color: #2E7D32; }
+  .success-callout .desc { font-size: 12px; color: #388E3C; line-height: 1.4; }
+
+  .annotation {
+    background: #FFF9C4; border: 1px solid #F9A825; border-radius: 8px;
+    padding: 10px 14px; font-size: 12px; color: #5D4037; margin: 10px 20px; line-height: 1.5;
+  }
+  .annotation strong { color: #E65100; }
+
+  .proto-title { text-align: center; margin-bottom: 20px; }
+  .proto-title h1 { font-size: 22px; color: #1a1a1a; }
+  .proto-title p { font-size: 14px; color: #888; margin-top: 6px; max-width: 450px; margin-left: auto; margin-right: auto; }
+
+  .step-dots { display: flex; gap: 6px; justify-content: center; margin-top: 12px; }
+  .step-dots .dot { width: 8px; height: 8px; border-radius: 50%; background: #ddd; transition: all 0.3s; }
+  .step-dots .dot.active { background: #7B61FF; width: 24px; border-radius: 4px; }
+
+  .step-nav { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+  .step-nav button {
+    padding: 8px 20px; border-radius: 8px; border: 2px solid #7B61FF;
+    background: #fff; color: #7B61FF; font-weight: 600; cursor: pointer;
+    font-size: 13px; transition: all 0.2s;
+  }
+  .step-nav button:hover { background: #7B61FF; color: #fff; }
+  .step-nav button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .step-nav button.primary { background: #7B61FF; color: #fff; }
+
+  /* Architect diagram */
+  .arch-diagram {
+    background: #1a1a2e; border-radius: 16px; padding: 20px; margin: 16px 20px;
+    font-family: 'Courier New', monospace;
+  }
+  .arch-diagram .ad-title { color: #7B61FF; font-size: 11px; font-weight: 600; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  .arch-diagram .ad-row {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  }
+  .arch-diagram .ad-box {
+    background: rgba(123,97,255,0.15); border: 1px solid rgba(123,97,255,0.3);
+    border-radius: 6px; padding: 6px 10px; font-size: 10px; color: #a78bfa;
+    white-space: nowrap;
+  }
+  .arch-diagram .ad-arrow { color: #4ade80; font-size: 12px; }
+  .arch-diagram .ad-label { color: #888; font-size: 9px; }
+</style>
+</head>
+<body>
+
+<div style="max-width: 500px; margin: 0 auto;">
+  <div class="proto-title">
+    <h1>In-App Merchant → Checkout Handoff</h1>
+    <p>Eliminating the double-login: seamless WebView → Checkout authentication via handoff code</p>
+    <div class="compare-toggle" id="modeToggle">
+      <button class="active current" onclick="setMode('current')">Current (Friction)</button>
+      <button onclick="setMode('proposed')">Proposed (Seamless)</button>
+    </div>
+    <div class="step-dots" id="stepDots"></div>
+  </div>
+
+  <div class="phone-frame">
+    <div class="notch"></div>
+
+    <!-- ========== CURRENT FLOW ========== -->
+
+    <!-- Current Step 0: Browsing merchant in app -->
+    <div class="screen stubhub-page current-screen" id="current-0">
+      <div class="step-label" style="background: #ff4444;">Current · Step 1 · Browsing Merchant in Zip App</div>
+      <div class="zip-app-bar">
+        <span class="back-arrow">‹</span>
+        <span class="title">StubHub</span>
+        <span class="dots">⋯</span>
+      </div>
+      <div class="url-bar">
+        <span class="lock">🔒</span>
+        <span class="url">stubhub.com/event/taylor-swift-eras-tour</span>
+      </div>
+      <div class="stubhub-header">
+        <span class="logo">StubHub</span>
+        <span class="search">Search events...</span>
+      </div>
+      <div class="event-card">
+        <div class="event-img">🎵</div>
+        <h3>Taylor Swift | The Eras Tour</h3>
+        <div class="meta">Sat, Apr 12 · SoFi Stadium, LA</div>
+        <div class="price-row">
+          <div>
+            <div class="price">$320.00</div>
+            <div class="zip-price">or 4x $80 with Zip</div>
+          </div>
+          <button class="zip-badge-btn" onclick="nextStep()">
+            <span style="font-size: 16px; font-weight: 800;">zip</span> Pay with Zip
+          </button>
+        </div>
+      </div>
+      <div class="annotation">
+        <strong>💡 Context:</strong> User is already authenticated in the Zip app. They're browsing StubHub in the in-app WebView.
+      </div>
+    </div>
+
+    <!-- Current Step 1: Login prompt (THE PROBLEM) -->
+    <div class="screen login-prompt current-screen hidden" id="current-1">
+      <div class="step-label" style="background: #ff4444;">Current · Step 2 · Login Required (The Problem)</div>
+      <div class="zip-app-bar">
+        <span class="back-arrow">‹</span>
+        <span class="title">Zip Checkout</span>
+        <span class="dots">⋯</span>
+      </div>
+      <div class="url-bar">
+        <span class="lock">🔒</span>
+        <span class="url">checkout.us.zip.co/login</span>
+      </div>
+      <div class="login-header">
+        <div class="zip-wordmark">zip</div>
+        <p>Sign in to continue checkout</p>
+      </div>
+      <div class="form">
+        <div class="input-group">
+          <label>Email</label>
+          <input type="email" placeholder="sarah@example.com" value="sarah@example.com">
+        </div>
+        <div class="input-group">
+          <label>Password</label>
+          <input type="password" placeholder="Enter password">
+        </div>
+        <button class="submit-btn">Sign In</button>
+      </div>
+      <div class="friction-callout">
+        <div class="icon">😤</div>
+        <div class="title">User Frustration Point</div>
+        <div class="desc">"I'm already logged into the Zip app — why do I need to enter my password again?"</div>
+      </div>
+      <div class="annotation">
+        <strong>💡 Problem:</strong> The checkout WebView opens as a separate session. It has no access to the native app's auth state. Users must log in twice → drop-off, confusion, support tickets.
+      </div>
+    </div>
+
+    <!-- ========== PROPOSED FLOW ========== -->
+
+    <!-- Proposed Step 0: Same browsing -->
+    <div class="screen stubhub-page proposed-screen hidden" id="proposed-0">
+      <div class="step-label" style="background: #00C48C;">Proposed · Step 1 · Browsing Merchant in Zip App</div>
+      <div class="zip-app-bar">
+        <span class="back-arrow">‹</span>
+        <span class="title">StubHub</span>
+        <span class="dots">⋯</span>
+      </div>
+      <div class="url-bar">
+        <span class="lock">🔒</span>
+        <span class="url">stubhub.com/event/taylor-swift-eras-tour</span>
+      </div>
+      <div class="stubhub-header">
+        <span class="logo">StubHub</span>
+        <span class="search">Search events...</span>
+      </div>
+      <div class="event-card">
+        <div class="event-img">🎵</div>
+        <h3>Taylor Swift | The Eras Tour</h3>
+        <div class="meta">Sat, Apr 12 · SoFi Stadium, LA</div>
+        <div class="price-row">
+          <div>
+            <div class="price">$320.00</div>
+            <div class="zip-price">or 4x $80 with Zip</div>
+          </div>
+          <button class="zip-badge-btn" onclick="nextStep()">
+            <span style="font-size: 16px; font-weight: 800;">zip</span> Pay with Zip
+          </button>
+        </div>
+      </div>
+      <div class="annotation">
+        <strong>💡 Same start:</strong> User taps "Pay with Zip." The merchant triggers navigation to checkout.us.zip.co. The RN WebView intercepts this...
+      </div>
+    </div>
+
+    <!-- Proposed Step 1: Handoff in progress -->
+    <div class="screen handoff-screen proposed-screen hidden" id="proposed-1">
+      <div class="step-label" style="background: #00C48C;">Proposed · Step 2 · Handoff Code Exchange</div>
+      <div class="zip-app-bar">
+        <span class="back-arrow">‹</span>
+        <span class="title">Zip Checkout</span>
+        <span class="dots">⋯</span>
+      </div>
+      <div class="url-bar">
+        <span class="lock">🔒</span>
+        <span class="url">checkout.us.zip.co/entry?handoff=●●●●●●&return=/checkout/...</span>
+      </div>
+      <div class="handoff-flow" id="handoffLoading">
+        <div class="visual">
+          <div class="shield">🔐</div>
+          <div class="ring"></div>
+        </div>
+        <h3>Authenticating seamlessly...</h3>
+        <p>The app is securely passing your identity to checkout. No password needed.</p>
+        <div class="handoff-steps">
+          <div class="hs-item"><span class="hs-check">✓</span> App intercepted checkout navigation</div>
+          <div class="hs-item"><span class="hs-check">✓</span> Handoff code created (single-use, 120s TTL)</div>
+          <div class="hs-item"><span class="hs-check">✓</span> URL rewritten to /entry with handoff param</div>
+          <div class="hs-item" id="hs-exchange"><span class="hs-spin"></span> Checkout exchanging code for session...</div>
+          <div class="hs-item hidden" id="hs-redirect"><span class="hs-spin"></span> Redirecting to checkout (code stripped)...</div>
+        </div>
+      </div>
+      <div class="handoff-success" id="handoffSuccess">
+        <div class="big-check">✓</div>
+        <h3>Session Established</h3>
+        <p>Handoff code validated and consumed.</p>
+        <p style="font-size: 12px; color: #aaa; margin-top: 4px;">Redirecting to checkout...</p>
+      </div>
+
+      <div class="arch-diagram">
+        <div class="ad-title">What's happening under the hood</div>
+        <div class="ad-row">
+          <div class="ad-box">RN App</div>
+          <span class="ad-arrow">→</span>
+          <div class="ad-box">POST /handoff</div>
+          <span class="ad-arrow">→</span>
+          <div class="ad-box">{ code }</div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-box">RN App</div>
+          <span class="ad-arrow">→</span>
+          <div class="ad-box">Rewrite URL</div>
+          <span class="ad-arrow">→</span>
+          <div class="ad-box">/entry?handoff=code</div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-box">Checkout</div>
+          <span class="ad-arrow">→</span>
+          <div class="ad-box">POST /exchange</div>
+          <span class="ad-arrow">→</span>
+          <div class="ad-box">Session cookie</div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-box">Checkout</div>
+          <span class="ad-arrow">→</span>
+          <div class="ad-box">302 redirect</div>
+          <span class="ad-arrow">→</span>
+          <div class="ad-box">/checkout (clean)</div>
+        </div>
+      </div>
+
+      <div class="annotation">
+        <strong>💡 Key:</strong> The handoff code is single-use, 60–120s TTL, bound to user + device. The URL is rewritten by the RN app only for allowlisted checkout domains. Code is stripped from URL immediately via redirect.
+      </div>
+    </div>
+
+    <!-- Proposed Step 2: Checkout (already authenticated!) -->
+    <div class="screen checkout-auth proposed-screen hidden" id="proposed-2">
+      <div class="step-label" style="background: #00C48C;">Proposed · Step 3 · Checkout (Already Authenticated!)</div>
+      <div class="ch-bar">
+        <span class="back">‹</span>
+        <span class="title">Checkout</span>
+        <span class="user-badge">✓ Sarah M.</span>
+      </div>
+      <div class="ch-body">
+        <div class="success-callout">
+          <div class="icon">🎉</div>
+          <div class="title">Signed in automatically</div>
+          <div class="desc">No password required — your app session was used</div>
+        </div>
+
+        <div class="section-title">Order Summary</div>
+        <div class="order-box">
+          <div class="ob-row">
+            <span class="ob-label">Event</span>
+            <span class="ob-value">Taylor Swift | Eras Tour</span>
+          </div>
+          <div class="ob-row">
+            <span class="ob-label">Venue</span>
+            <span class="ob-value">SoFi Stadium, LA</span>
+          </div>
+          <div class="ob-row">
+            <span class="ob-label">Date</span>
+            <span class="ob-value">Sat, Apr 12, 2026</span>
+          </div>
+          <div class="ob-row" style="border-top: 1px solid #e8e0ff; padding-top: 8px;">
+            <span class="ob-label">Total</span>
+            <span class="ob-value" style="color: #7B61FF; font-size: 18px;">$320.00</span>
+          </div>
+        </div>
+
+        <div class="section-title">Payment Plan</div>
+        <div class="payment-option">
+          <div class="po-radio"><div class="po-dot"></div></div>
+          <div class="po-text">
+            <div class="po-title">Pay in 4</div>
+            <div class="po-sub">4 interest-free payments of $80.00</div>
+          </div>
+        </div>
+
+        <div class="section-title" style="margin-top: 16px;">Payment Method</div>
+        <div style="background: #f8f6ff; border-radius: 10px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; border: 1px solid #e8e0ff;">
+          <span style="font-size: 20px;">💳</span>
+          <div>
+            <div style="font-size: 14px; font-weight: 600; color: #1a1a1a;">Visa •••• 4242</div>
+            <div style="font-size: 12px; color: #888;">Exp 08/27</div>
+          </div>
+          <span style="margin-left: auto; color: #7B61FF; font-size: 13px; font-weight: 600; cursor: pointer;">Change</span>
+        </div>
+
+        <button class="confirm-btn">Confirm Purchase — $80.00 today</button>
+      </div>
+
+      <div class="annotation">
+        <strong>💡 Result:</strong> User lands directly in checkout, fully authenticated, with their payment method pre-loaded. Zero friction. No double login. The handoff code has already been consumed and stripped from the URL.
+      </div>
+    </div>
+
+    <!-- Fallback screen (shared) -->
+    <div class="screen login-prompt proposed-screen hidden" id="proposed-fallback">
+      <div class="step-label" style="background: #FF9800;">Fallback · Handoff Failed → Normal Login</div>
+      <div class="zip-app-bar">
+        <span class="back-arrow">‹</span>
+        <span class="title">Zip Checkout</span>
+        <span class="dots">⋯</span>
+      </div>
+      <div class="url-bar">
+        <span class="lock">🔒</span>
+        <span class="url">checkout.us.zip.co/login?return=/checkout/...</span>
+      </div>
+      <div style="text-align: center; padding: 20px 24px 12px;">
+        <div style="background: #FFF3E0; border-radius: 12px; padding: 14px; margin-bottom: 16px;">
+          <div style="font-size: 14px; color: #E65100; font-weight: 600;">Auto sign-in unavailable</div>
+          <div style="font-size: 12px; color: #BF360C; margin-top: 4px;">Please sign in to continue. Your order will be preserved.</div>
+        </div>
+      </div>
+      <div class="form" style="padding: 0 24px;">
+        <div class="input-group">
+          <label>Email</label>
+          <input type="email" placeholder="sarah@example.com">
+        </div>
+        <div class="input-group">
+          <label>Password</label>
+          <input type="password" placeholder="Enter password">
+        </div>
+        <button class="submit-btn">Sign In</button>
+      </div>
+      <div class="annotation">
+        <strong>💡 Fallback:</strong> If the handoff code is expired, invalid, or already used, checkout gracefully falls back to normal login. The return URL preserves the user's place in the flow.
+      </div>
+    </div>
+  </div>
+
+  <div class="step-nav">
+    <button id="prevBtn" onclick="prevStep()" disabled>← Back</button>
+    <button id="fallbackBtn" style="border-color: #FF9800; color: #FF9800; display: none;" onclick="showFallback()">Show Fallback</button>
+    <button id="nextBtn" class="primary" onclick="nextStep()">Next →</button>
+  </div>
+</div>
+
+<script>
+let mode = 'current';
+let currentStep = 0;
+const stepCounts = { current: 2, proposed: 3 };
+
+function setMode(m) {
+  // Hide all screens
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  // Update toggle
+  document.querySelectorAll('.compare-toggle button').forEach(b => {
+    b.classList.remove('active', 'current', 'proposed');
+  });
+  const btns = document.querySelectorAll('.compare-toggle button');
+  if (m === 'current') { btns[0].classList.add('active', 'current'); }
+  else { btns[1].classList.add('active', 'proposed'); }
+
+  mode = m;
+  currentStep = 0;
+  showStep();
+  updateDots();
+  updateNav();
+}
+
+function showStep() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  const el = document.getElementById(`${mode}-${currentStep}`);
+  if (el) el.classList.remove('hidden');
+
+  document.getElementById('fallbackBtn').style.display =
+    (mode === 'proposed' && currentStep === 1) ? 'inline-block' : 'none';
+
+  if (mode === 'proposed' && currentStep === 1) simulateHandoff();
+}
+
+function nextStep() {
+  if (currentStep < stepCounts[mode] - 1) {
+    currentStep++;
+    showStep();
+    updateDots();
+    updateNav();
+  }
+}
+function prevStep() {
+  if (currentStep > 0) {
+    currentStep--;
+    showStep();
+    updateDots();
+    updateNav();
+  }
+}
+
+function updateDots() {
+  const container = document.getElementById('stepDots');
+  container.innerHTML = '';
+  for (let i = 0; i < stepCounts[mode]; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (i === currentStep ? ' active' : '');
+    dot.style.cssText = `width: ${i === currentStep ? '24px' : '8px'}; height: 8px; border-radius: ${i === currentStep ? '4px' : '50%'}; background: ${i === currentStep ? (mode === 'current' ? '#ff4444' : '#00C48C') : '#ddd'}; transition: all 0.3s; display: inline-block;`;
+    container.appendChild(dot);
+  }
+}
+
+function updateNav() {
+  document.getElementById('prevBtn').disabled = currentStep === 0;
+  document.getElementById('nextBtn').disabled = currentStep === stepCounts[mode] - 1;
+}
+
+function showFallback() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById('proposed-fallback').classList.remove('hidden');
+}
+
+function simulateHandoff() {
+  const loading = document.getElementById('handoffLoading');
+  const success = document.getElementById('handoffSuccess');
+  const exchange = document.getElementById('hs-exchange');
+  const redirect = document.getElementById('hs-redirect');
+
+  loading.style.display = 'block';
+  success.style.display = 'none';
+  exchange.innerHTML = '<span class="hs-spin"></span> Checkout exchanging code for session...';
+  exchange.classList.remove('hidden');
+  redirect.classList.add('hidden');
+
+  setTimeout(() => {
+    exchange.innerHTML = '<span class="hs-check">✓</span> Code exchanged — session cookie set';
+    redirect.classList.remove('hidden');
+  }, 1500);
+
+  setTimeout(() => {
+    redirect.innerHTML = '<span class="hs-check">✓</span> Redirected (handoff param stripped from URL)';
+  }, 2500);
+
+  setTimeout(() => {
+    loading.style.display = 'none';
+    success.style.display = 'block';
+  }, 3200);
+
+  setTimeout(() => {
+    if (mode === 'proposed' && currentStep === 1) {
+      nextStep();
+    }
+  }, 4500);
+}
+
+// Init
+updateDots();
+</script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zip Handoff Token Prototypes</title>
+<style>
+  :root {
+    --confidence: #1A0826;
+    --grey800: #544A5A;
+    --grey700: #786E7A;
+    --grey400: #E2E1DF;
+    --grey200: #F4F4F4;
+    --fearlessness: #AA8FFF;
+    --fearlessness-medium: #6542BE;
+    --fearlessness-lightest: #EDE6FF;
+    --fearlessness-lighter: #DBCCFF;
+    --white: #FFFFFF;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+      "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--grey200); min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 48px 24px;
+  }
+  .header {
+    text-align: center; margin-bottom: 48px; max-width: 600px;
+  }
+  .header .zip-logo { margin-bottom: 24px; }
+  .header h1 {
+    font-size: 32px; font-weight: 600; color: var(--confidence);
+    margin-bottom: 8px;
+  }
+  .header p {
+    font-size: 16px; color: var(--grey700); line-height: 1.6;
+  }
+  .cards {
+    display: grid; grid-template-columns: 1fr; gap: 16px;
+    max-width: 560px; width: 100%;
+  }
+  .card {
+    background: var(--white); border-radius: 12px;
+    box-shadow: 0px 8px 24px -8px rgba(0,0,0,0.08);
+    padding: 28px; text-decoration: none; color: inherit;
+    transition: transform 0.2s, box-shadow 0.2s;
+    display: block; position: relative; overflow: hidden;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0px 12px 32px -8px rgba(0,0,0,0.14);
+  }
+  .card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 4px;
+  }
+  .card:nth-child(1)::before { background: var(--fearlessness); }
+  .card:nth-child(2)::before { background: linear-gradient(90deg, var(--fearlessness), var(--fearlessness-medium)); }
+  .card:nth-child(3)::before { background: var(--fearlessness-medium); }
+
+  .card .number {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--fearlessness-lightest); color: var(--fearlessness-medium);
+    font-size: 13px; font-weight: 600; margin-bottom: 12px;
+  }
+  .card h2 {
+    font-size: 18px; font-weight: 600; color: var(--confidence);
+    margin-bottom: 8px; line-height: 1.3;
+  }
+  .card p {
+    font-size: 14px; color: var(--grey700); line-height: 1.5;
+    margin-bottom: 16px;
+  }
+  .card .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .card .tag {
+    font-size: 11px; font-weight: 500; padding: 3px 10px;
+    border-radius: 4px; background: var(--grey200); color: var(--grey800);
+  }
+  .card .arrow {
+    position: absolute; right: 24px; top: 50%;
+    transform: translateY(-50%); color: var(--grey400);
+    font-size: 24px; transition: color 0.2s, transform 0.2s;
+  }
+  .card:hover .arrow { color: var(--fearlessness); transform: translateY(-50%) translateX(3px); }
+
+  .footer {
+    margin-top: 48px; text-align: center; color: var(--grey700);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="zip-logo">
+      <svg width="72" height="28" viewBox="0 0 60 24" fill="none">
+        <path d="M7.5 4.5H0L8.5 19.5H16L7.5 4.5Z" fill="#1A0826"/>
+        <path d="M20.5 4.5H28V19.5H20.5V4.5Z" fill="#1A0826"/>
+        <path d="M32 4.5H39.5V10.5H45.5V4.5H53V19.5H45.5V13.5H39.5V19.5H32V4.5Z" fill="#1A0826"/>
+      </svg>
+    </div>
+    <h1>Single-Use Token Auth Prototypes</h1>
+    <p>Interactive prototypes exploring seamless authentication handoff across checkout, email, and in-app merchant flows.</p>
+  </div>
+
+  <div class="cards">
+    <a class="card" href="1-post-purchase-email-to-app.html">
+      <div class="number">1</div>
+      <h2>Post-Purchase Email → App Download</h2>
+      <p>User completes a purchase on CKO, receives a confirmation email with app download CTAs. Tapping the App Store link carries a single-use token so they skip login on first app open.</p>
+      <div class="tags">
+        <span class="tag">Email deep-link</span>
+        <span class="tag">Token auth</span>
+        <span class="tag">App onboarding</span>
+      </div>
+      <span class="arrow">›</span>
+    </a>
+
+    <a class="card" href="2-checkout-confirmation-app-cta.html">
+      <div class="number">2</div>
+      <h2>Checkout Confirmation → App CTA</h2>
+      <p>After a successful CKO purchase, the confirmation page shows "Manage your payments & download the app" with Google Play / App Store CTAs. Token handoff means no re-authentication.</p>
+      <div class="tags">
+        <span class="tag">Confirmation page</span>
+        <span class="tag">App install CTA</span>
+        <span class="tag">Token handoff</span>
+      </div>
+      <span class="arrow">›</span>
+    </a>
+
+    <a class="card" href="3-in-app-merchant-webview-handoff.html">
+      <div class="number">3</div>
+      <h2>In-App Merchant WebView → Checkout</h2>
+      <p>Eliminates the double-login when browsing a merchant (e.g. StubHub) inside the Zip app WebView and then opening checkout. Compares current friction vs. proposed seamless handoff.</p>
+      <div class="tags">
+        <span class="tag">WebView intercept</span>
+        <span class="tag">Handoff code</span>
+        <span class="tag">Current vs. proposed</span>
+      </div>
+      <span class="arrow">›</span>
+    </a>
+  </div>
+
+  <div class="footer">
+    Zip Product &amp; Design · March 2026
+  </div>
+</body>
+</html>
